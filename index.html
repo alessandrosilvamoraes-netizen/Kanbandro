@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kanbandro</title>
+<meta name="description" content="Kanbandro — seu quadro Kanban pessoal, instalável e com sincronização opcional pelo Google Drive.">
+<meta name="theme-color" content="#083a66">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kanbandro">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--navy:#083a66;--navy2:#0b4a82;--gold:#f6b81d;--bg:#eef1f5;--ink:#17212b;--mut:#687684;--line:#dfe5ec;--red:#ef3f3f;--org:#f59e0b;--grn:#22a35a;--blu:#2b7cd3}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font:inherit}
+header{background:linear-gradient(160deg,var(--navy2),var(--navy));color:#fff;padding:11px 16px 12px;position:sticky;top:0;z-index:30}
+.headrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px}
+.brand{font-size:clamp(19px,2.6vw,25px);color:#fff;font-weight:800;letter-spacing:-.01em;line-height:1.15;min-width:0}
+.headicons{display:flex;align-items:center;gap:9px;justify-self:end}
+.iconbtn{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:21px;display:grid;place-items:center;flex:none}
+@media(max-width:980px){
+ .headrow{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px}
+ .brand{font-size:18px}
+  .iconbtn{width:42px;height:42px;font-size:19px}
+ .iconbtn.gold{font-size:25px}
+}
+.iconbtn.gold{background:var(--gold);color:#233;font-size:28px;font-weight:700}
+@media(max-width:980px){.iconbtn.gold{font-size:25px}}
+.iconbtn:active{transform:scale(.96)}
+#searchbar{display:none;margin-top:10px}
+#searchbar.open{display:block}
+#search{width:100%;padding:13px 16px;border:0;border-radius:999px;font-size:16px;outline:3px solid var(--gold)}
+#syncstatus{font-size:12px;color:#cfe2f3;margin-top:3px;text-align:center;line-height:1.4}
+#syncstatus:empty{display:none}
+#syncstatus button{color:var(--gold);font-weight:700;text-decoration:underline;padding:0}
+main{padding:14px 14px 40px;max-width:2080px;margin:auto}
+.tabs{display:flex;align-items:center;gap:2px;background:#fff;border-radius:18px;padding:6px;margin:2px 0 12px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;white-space:nowrap;padding:11px 13px;border-radius:13px;color:#5b6b7a;font-weight:700;font-size:15px;cursor:grab;user-select:none;-webkit-user-select:none}
+.tab.dropinto{outline:3px solid var(--gold);outline-offset:-3px}
+.tab b{color:#b7c2cd}.tab.on{background:var(--navy);color:#fff}.tab.on b{color:var(--gold)}
+.board{display:grid;gap:14px}
+.colhead{display:none}
+.cards{display:grid;gap:14px;align-content:start}
+.card{background:#fff;border-radius:18px;padding:16px 16px 15px 20px;position:relative;box-shadow:0 2px 10px rgba(20,40,60,.07);cursor:grab;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card:active{cursor:grabbing}
+.card.dragsrc{opacity:.32}
+.cardtools{float:right;display:flex;align-items:center;gap:3px;margin:-5px -5px 4px 8px}
+.cardtools .cardnote{width:31px;height:31px;border-radius:50%;background:#fff3d6;color:#8a6100;border:1.5px solid rgba(246,184,29,.75);font-size:15px;display:grid;place-items:center;flex:none}
+.cardnote:hover{background:#ffe9b0}
+.column.notas-col{background:rgba(246,184,29,.10);border:1.5px solid rgba(246,184,29,.48);border-radius:22px;padding:12px}
+.column.notas-col .card{background:#fffdf6;border:1.5px solid rgba(246,184,29,.55);box-shadow:0 2px 12px rgba(246,184,29,.16)}
+.column.notas-col .empty{background:rgba(255,253,246,.75);border-color:rgba(246,184,29,.55)}
+.tab.notas-tab{box-shadow:inset 0 0 0 1.5px rgba(246,184,29,.65);background:#fff8e1}
+.tab.notas-tab.on{background:var(--navy)}
+.colfixed{color:#c9a227;font-size:13px;padding:5px 2px;line-height:1;flex:none}
+body.dragging{overscroll-behavior:none}
+body.dragging *{cursor:grabbing!important}
+.dragghost{position:fixed;z-index:220;pointer-events:none;box-shadow:0 22px 55px rgba(8,30,52,.38);transform:rotate(1.4deg);opacity:.97;margin:0}
+#dropind{position:fixed;z-index:215;height:5px;border-radius:99px;background:var(--gold);box-shadow:0 0 0 2px rgba(246,184,29,.35);pointer-events:none;display:none}
+#dropind.vert{width:5px;height:auto}
+.cards.dropinto{outline:3px dashed var(--gold);outline-offset:5px;border-radius:18px}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:#cbd5df}
+.card.p-alta:before{background:var(--red)}.card.p-media:before{background:var(--org)}
+.card.p-baixa:before{background:var(--blu)}.card.done{opacity:.72}
+.card h3{margin:0 0 7px;font-size:19px;line-height:1.25}
+.preview{color:#5f6f7e;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:11px}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{background:#edf1f5;color:#5b6b7a;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:650}
+.tag.over{background:#fde8e8;color:#c62828}.tag.today{background:#fff3d6;color:#8a6100}
+.empty{background:#fff;border:2px dashed var(--line);border-radius:18px;padding:34px 18px;text-align:center;color:var(--mut)}
+@media(min-width:900px){
+ .tabs{display:none}
+ .board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:14px}
+ .column{flex:1 0 309px;max-width:559px;min-width:0}
+ .column.dragsrc{opacity:.32}
+ .colhead{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;font-weight:800;font-size:17px}
+ .colhandle{color:#aebccb;cursor:grab;touch-action:none;padding:5px 2px;font-size:16px;line-height:1}
+ .colname{cursor:text;border-radius:8px;padding:3px 5px;margin-left:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .colname:hover{background:#e3eaf2}
+ .colname.fixed{cursor:default}.colname.fixed:hover{background:none}
+ .column.notas-col .colhead{padding-top:0}
+ .colhead .count{color:var(--mut)} .colhead .sp{flex:1}
+ .colplus{width:37px;height:37px;border-radius:50%;background:var(--gold);font-size:22px;font-weight:700;flex:none}
+  .card h3{font-size:17px}
+}
+.renameinput{font:inherit;font-weight:800;color:var(--ink);border:2px solid var(--gold);border-radius:9px;padding:5px 8px;width:min(210px,58vw);outline:none;background:#fff}
+
+/* ===== PWA / ajustes do espaço aprovado ===== */
+.headrow{grid-template-columns:minmax(0,1fr) auto}
+.brand{font-size:clamp(22px,3vw,29px)}
+#syncstatus{font-size:11.5px;color:#cfe2f3;margin:0;text-align:right;line-height:1.25;max-width:150px;align-self:center}
+@media(max-width:640px){#syncstatus{display:none}}
+.cardnote{width:38px;height:38px;font-size:18px}
+.tagsrow{display:flex;align-items:center;gap:8px;margin-top:2px}
+.tagsrow .tags{flex:1;min-width:0}
+.movearrow{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:17px;font-weight:800;display:grid;place-items:center}
+.movearrow:active{transform:scale(.94)}
+.movearrow.off{opacity:.25;pointer-events:none}
+.nbtn.circled{border:1.5px solid #b9c9d8;border-radius:50%;width:44px;padding:0}
+#notecontent p{margin:0 0 1em}
+#notecontent p.kb-subhead{margin-bottom:.15em}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+</style></head><body>
+<header>
+ <div class="headrow">
+  <div class="brand">Kanbandro</div>
+  <div class="headicons">
+   <span id="syncstatus" role="status" aria-live="polite"></span>
+   <button class="iconbtn" id="btnsearch" title="Buscar" aria-label="Buscar">⌕</button>
+   <button class="iconbtn gold" id="btnnew" title="Novo cartão" aria-label="Novo cartão">+</button>
+   <button class="iconbtn" id="btnnewcol" title="Nova coluna" aria-label="Nova coluna">▦</button>
+   <button class="iconbtn" id="btnsync" title="Sincronização e configurações" aria-label="Sincronizar">↻</button>
+  </div>
+ </div>
+ <div id="searchbar"><input id="search" type="search" placeholder="Buscar em todas as colunas…" autocomplete="off"></div>
+</header>
+<main>
+ <nav class="tabs" id="tabs"></nav>
+ <section class="board" id="board"></section>
+</main>
+<style>
+.overlay{position:fixed;inset:0;background:rgba(8,30,52,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:680px;max-height:94dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px}
+@media(min-width:700px){.overlay{align-items:center;padding:20px}.sheet{border-radius:22px}}
+.sheet h2{margin:0 44px 6px 0;font-size:23px;line-height:1.25}
+.x{float:right;width:40px;height:40px;border-radius:50%;background:#eef2f6;font-size:19px}
+.meta{color:var(--mut);line-height:1.65;margin:12px 0}
+.noteprev{color:#435363;line-height:1.55;white-space:pre-wrap;margin:10px 0 4px}
+.btn{display:inline-block;padding:12px 18px;border-radius:999px;background:var(--navy);color:#fff;font-weight:750}
+.btn.gold{background:var(--gold);color:#233}.btn.ghost{background:#eef2f6;color:var(--navy)}
+.btn.danger{background:#fde8e8;color:#b71c1c}.btn.small{padding:8px 14px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+label.f{display:block;margin:14px 0 5px;font-weight:700;font-size:14px;color:#435363}
+input.t,select.t{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.noteline{display:flex;align-items:center;gap:10px;margin-top:18px}
+.noteline b{font-size:16px}
+.noteicon{width:42px;height:42px;border-radius:50%;background:#fff3d6;color:#8a6100;font-size:20px;border:1.5px solid var(--gold)}
+details.opt{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px 0}
+.hint{color:var(--mut);font-size:14px;line-height:1.55}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(90px);bottom:22px;background:#17212b;color:#fff;padding:13px 18px;border-radius:14px;z-index:90;display:flex;gap:16px;align-items:center;transition:.25s;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#toast.show{transform:translateX(-50%)}
+#toast button{color:var(--gold);font-weight:800}
+/* Nota tela cheia */
+#noteview{position:fixed;inset:0;background:#fff;z-index:70;display:none;flex-direction:column}
+#noteview.open{display:flex}
+#notebar{flex:none;display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+#notebar .sp{flex:1}
+.nbtn{min-width:44px;height:44px;padding:0 8px;border-radius:12px;font-size:20px;color:var(--navy);display:grid;place-items:center}
+.nbtn:hover,.nbtn.on{background:#eef4fa}
+.nbtn.hl-y{background:#fff59d}.nbtn.hl-b{background:#bbdefb}
+#fmtbar{display:none;flex:none;gap:4px;padding:7px 10px;border-bottom:1px solid var(--line);background:#f7fafc;overflow-x:auto}
+#fmtbar.open{display:flex}
+#exportbar{display:none;flex:none;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:#f7fafc;align-items:center}
+#exportbar.open{display:flex}
+#saved{font-size:13px;color:var(--grn);font-weight:700;min-width:58px;text-align:right}
+#notearea{flex:1;overflow:auto;padding:18px max(14px,4vw) 60px}
+#notetitle{font-size:15px;color:var(--mut);font-weight:700;margin-bottom:10px}
+#notecontent{outline:none;font-size:17.5px;line-height:1.65;min-height:55dvh;word-wrap:break-word}
+#notecontent:empty:before{content:"Escreva sua nota…";color:#a8b5c1}
+#notecontent img{max-width:221px;max-height:221px;border-radius:10px;vertical-align:middle;cursor:pointer;margin:4px 2px;border:1px solid var(--line)}
+#notecontent a{color:var(--blu)}
+#notecontent table{border-collapse:collapse;margin:10px 0;max-width:100%}
+#notecontent td,#notecontent th{border:1px solid #c3cedb;padding:6px 10px;min-width:56px;vertical-align:top}
+#notecontent th{background:#eef4fa}
+#imgview{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:80;display:none;place-items:center;padding:18px}
+#imgview.open{display:grid}
+#imgview img{max-width:100%;max-height:92dvh;border-radius:10px}
+@media print{body>*{display:none!important}#printarea{display:block!important}}
+#printarea{display:none;font-family:Georgia,serif;line-height:1.6;padding:10px}
+#printarea img{max-width:286px;max-height:286px}
+#printarea table{border-collapse:collapse}#printarea td,#printarea th{border:1px solid #999;padding:5px 9px}
+</style>
+
+<div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
+
+<div id="noteview">
+ <div id="notebar">
+  <button class="nbtn circled" id="nback" title="Voltar">←</button>
+  <button class="nbtn" id="nfmt" title="Formatação de texto">A</button>
+  <div class="sp"></div>
+  <button class="nbtn" id="nimg" title="Inserir imagem">🖼</button>
+  <div class="sp"></div>
+  <span id="saved"></span>
+  <button class="nbtn" id="nedit" title="Editar nota">✎</button>
+  <button class="nbtn circled" id="nexport" title="Exportar">⤓</button>
+  <button class="nbtn" id="ndel" title="Apagar nota">🗑</button>
+ </div>
+ <div id="fmtbar">
+  <button class="nbtn" data-cmd="bold" title="Negrito"><b>B</b></button>
+  <button class="nbtn" data-cmd="italic" title="Itálico"><i>I</i></button>
+  <button class="nbtn" data-cmd="underline" title="Sublinhado"><u>U</u></button>
+  <button class="nbtn" data-cmd="strikeThrough" title="Tachado"><s>S</s></button>
+  <button class="nbtn hl-y" id="hly" title="Destaque amarelo">A</button>
+  <button class="nbtn hl-b" id="hlb" title="Destaque azul">A</button>
+  <button class="nbtn" data-cmd="insertUnorderedList" title="Lista com marcadores">☰</button>
+  <button class="nbtn" id="ncheck" title="Caixa de seleção">☑</button>
+  <button class="nbtn" id="nerase" title="Limpar formatação do trecho selecionado">⌫</button>
+ </div>
+ <div id="exportbar"><b>Exportar:</b>
+  <button class="btn ghost small" id="exp-txt">TXT</button>
+  <button class="btn ghost small" id="exp-rtf">RTF</button>
+  <button class="btn ghost small" id="exp-pdf">PDF</button>
+  <span class="hint">PDF abre a impressão: escolha “Salvar como PDF”.</span>
+ </div>
+ <div id="notearea"><div id="notetitle"></div><div id="notecontent"></div></div>
+ <input type="file" id="imgfile" accept="image/*" hidden>
+</div>
+<div id="imgview"><img alt="Imagem da nota"></div>
+<div id="toast"><span id="toastmsg"></span><button id="toastbtn" hidden>Desfazer</button></div>
+<div id="printarea"></div>
+<input type="file" id="importfile" accept=".json,application/json" hidden>
+<script>
+"use strict";
+const DEFAULT_COLS=[{id:"imediato",title:"Imediato"},{id:"tarefas",title:"Tarefas"},
+ {id:"fazendo",title:"Fazendo"},{id:"notas",title:"Notas"}];
+const LS="kanbandro-v1";
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const strip=h=>{const d=document.createElement("div");d.innerHTML=h||"";return d.textContent.trim()};
+let state={cards:[],columns:JSON.parse(JSON.stringify(DEFAULT_COLS)),updatedAt:0};
+let activeCol="imediato",query="";
+
+
+function seed(){
+ const t=new Date(),iso=d=>d.toISOString().slice(0,10);
+ return[
+  {id:uid(),title:"Exemplo: tarefa em andamento",note:"<p>Cartão de <b>exemplo</b> — pode apagar.</p><p><br></p><p><b>COMO USAR</b></p><p>Toque no cartão para ver os detalhes e no ícone da nota para abrir a nota em tela cheia. As setinhas ‹ › movem o cartão para a coluna vizinha; no celular, toque e segure para arrastar.</p>",col:"imediato",due:iso(t),time:"",rec:"",prio:"alta",cat:"Exemplo",created:Date.now()},
+  {id:uid(),title:"Exemplo: tarefa da lista",note:"<p>Outro cartão de exemplo, na coluna Tarefas. Edite, mova ou apague à vontade.</p>",col:"tarefas",due:"",time:"",rec:"",prio:"media",cat:"Exemplo",created:Date.now()},
+  {id:uid(),title:"Exemplo: anotação guardada",note:"<p>Na coluna <b>Notas</b> ficam anotações: só título e texto, sem cobrança. Lembrete só se você configurar um.</p>",col:"notas",due:"",time:"",rec:"",prio:"",cat:"Exemplo",created:Date.now()}];
+}
+function pinNotas(data){
+ let notas=data.columns.find(c=>c.id==="notas");
+ if(!notas){
+  notas=data.columns.find(c=>norm(c.title)==="notas");
+  if(notas){const old=notas.id;notas.id="notas";
+   data.cards.forEach(c=>{if(c.col===old)c.col="notas"})}
+  else{notas={id:"notas",title:"Notas"};data.columns.push(notas)}
+ }
+ notas.title="Notas";
+ data.columns.forEach(c=>{if(c.id!=="notas"&&norm(c.title)==="notas")c.title="Notas (outra)"});
+ data.columns=data.columns.filter(c=>c.id!=="notas");
+ data.columns.push(notas);
+}
+function normalizeData(data){
+ if(!data||typeof data!=="object")data={};
+ if(!Array.isArray(data.cards))data.cards=[];
+ if(!Array.isArray(data.columns)||!data.columns.length)
+  data.columns=JSON.parse(JSON.stringify(DEFAULT_COLS));
+ const seen=new Set();
+ data.columns=data.columns.filter(c=>c&&c.id&&String(c.title||"").trim()&&!seen.has(c.id)&&seen.add(c.id))
+  .map(c=>({id:String(c.id),title:String(c.title).trim()}));
+ if(!data.columns.length)data.columns=JSON.parse(JSON.stringify(DEFAULT_COLS));
+ pinNotas(data);
+ data.cards.forEach(c=>{
+  delete c.origin;
+  if(!data.columns.some(x=>x.id===c.col)){
+   const id=c.col?String(c.col):data.columns[0].id;
+   if(c.col)data.columns.push({id,title:String(c.col)});
+   c.col=id;
+  }
+ });
+ pinNotas(data); // coluna recriada acima nunca fica depois de Notas
+ return data;
+}
+function normalizeState(){
+ state=normalizeData(state);
+ if(!state.columns.some(c=>c.id===activeCol))activeCol=state.columns[0].id;
+}
+function load(){
+ try{const raw=localStorage.getItem(LS);
+  if(raw){state=JSON.parse(raw)}
+  else{state={cards:seed(),columns:JSON.parse(JSON.stringify(DEFAULT_COLS)),updatedAt:Date.now()};persist(false)}
+ }catch(e){state={cards:seed(),columns:JSON.parse(JSON.stringify(DEFAULT_COLS)),updatedAt:Date.now()}}
+ normalizeState();
+}
+function persist(sync=true){
+ state.updatedAt=Date.now();
+ try{localStorage.setItem(LS,JSON.stringify(state))}
+ catch(e){toast("Armazenamento do navegador cheio — exporte o JSON em ↻ ou apague imagens grandes das notas.")}
+ if(sync&&typeof scheduleDriveSync==="function")scheduleDriveSync();
+}
+const byId=id=>state.cards.find(c=>c.id===id);
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dueLabel(c){
+ if(!c.due)return"";
+ const t=todayStr(),tm=new Date();tm.setDate(tm.getDate()+1);
+ const tms=tm.getFullYear()+"-"+String(tm.getMonth()+1).padStart(2,"0")+"-"+String(tm.getDate()).padStart(2,"0");
+ const d=new Date(c.due+"T12:00:00");
+ let s=c.due===t?"Hoje":c.due===tms?"Amanhã":
+  d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".","")+", "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+ return s+(c.time?" · "+c.time:"");
+}
+function visible(c){
+ if(query){const hay=norm(c.title+" "+strip(c.note)+" "+(c.cat||""));
+  if(!hay.includes(norm(query)))return false}
+ return true;
+}
+function render(){
+ const searching=!!query;
+ $("#tabs").innerHTML=state.columns.map(col=>{
+   const n=state.cards.filter(c=>c.col===col.id&&visible(c)).length;
+   const fixed=col.id==="notas";
+   return`<button class="tab ${fixed?"notas-tab":""} ${activeCol===col.id?"on":""}" data-col="${esc(col.id)}" title="${fixed?"Toque para abrir · coluna fixa, sempre por último":activeCol===col.id?"Toque de novo para renomear · toque e segure para arrastar a coluna":"Toque para abrir · toque e segure para arrastar a coluna"}"><span class="tabname">${esc(col.title)}</span> <b>${n}</b></button>`}).join("")
+  ;
+ $("#board").innerHTML=state.columns.map(col=>{
+   /* ordem manual: a ordem dos cartões no quadro é a ordem em state.cards,
+      independente de data/hora do lembrete */
+   const list=state.cards.filter(c=>c.col===col.id&&visible(c));
+   const show=searching||window.innerWidth>=900||activeCol===col.id;
+   if(!show)return"";
+   const fixed=col.id==="notas";
+   return`<div class="column ${fixed?"notas-col":""}" data-colwrap="${esc(col.id)}">
+    <div class="colhead">
+     ${fixed?`<span class="colfixed" title="Coluna fixa: sempre por último">📌</span>`
+       :`<span class="colhandle" data-colhandle="${esc(col.id)}" title="Arraste para mudar a ordem da coluna">⠿</span>`}
+     ${fixed?`<span class="colname fixed" title="Coluna fixa: sempre por último">${esc(col.title)}</span>`
+       :`<span class="colname" data-rename="${esc(col.id)}" title="Clique para renomear a coluna">${esc(col.title)}</span>`}
+     <span class="count">${list.length}</span><span class="sp"></span>
+     <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>
+    </div>
+    <div class="cards" data-cards="${esc(col.id)}">${list.length?list.map(cardHtml).join(""):`<div class="empty">Nada aqui${searching?" para essa busca":""}.<br>Arraste um cartão para cá.</div>`}</div></div>`;
+ }).join("");
+ bindBoard();
+}
+function cardHtml(c){
+ const prev=strip(c.note);
+ const rec={uteis:"Dias úteis",diaria:"Diária",semanal:"Semanal",mensal:"Mensal"}[c.rec];
+ const over=c.due&&c.due<todayStr()&&c.col!=="feito";
+ const hasNote=!!(prev||/<(img|input|table)[\s>]/i.test(c.note||""));
+ const ci=state.columns.findIndex(x=>x.id===c.col);
+ const leftOff=ci<=0,rightOff=ci<0||ci>=state.columns.length-1;
+ return`<article class="card p-${c.prio||""} ${c.col==="feito"?"done":""}" data-id="${c.id}" title="Arraste para mover (no celular, toque e segure)">
+  <div class="cardtools">${hasNote?`<button class="cardnote" data-note="${esc(c.id)}" title="Abrir a nota" aria-label="Abrir a nota de ${esc(c.title)}">🗒</button>`:""}</div>
+  <h3>${esc(c.title)}</h3>${prev?`<div class="preview">${esc(prev)}</div>`:""}
+  <div class="tagsrow">
+   <button class="movearrow ${leftOff?"off":""}" data-move="-1" data-card="${esc(c.id)}" title="Mover para a coluna anterior" aria-label="Mover ${esc(c.title)} para a coluna anterior" ${leftOff?"disabled":""}>‹</button>
+   <div class="tags">
+   ${c.due?`<span class="tag ${over?"over":c.due===todayStr()?"today":""}">🔔 ${esc(dueLabel(c))}</span>`:""}
+   ${c.cat?`<span class="tag">${esc(c.cat)}</span>`:""}
+   ${rec?`<span class="tag">↻ ${rec}</span>`:""}
+   </div>
+   <button class="movearrow ${rightOff?"off":""}" data-move="1" data-card="${esc(c.id)}" title="Mover para a próxima coluna" aria-label="Mover ${esc(c.title)} para a próxima coluna" ${rightOff?"disabled":""}>›</button>
+  </div></article>`;
+}
+function bindBoard(){
+ document.querySelectorAll("[data-col]").forEach(b=>{
+  if(b.dataset.col!=="notas")
+   b.addEventListener("pointerdown",e=>startDrag(e,"tabcol",b.dataset.col,b));
+  b.onclick=()=>{
+   if(Date.now()<suppressClickUntil)return;
+   if(b.dataset.col!==activeCol){activeCol=b.dataset.col;render()}
+   else if(b.dataset.col!=="notas")startRename(b.dataset.col,b.querySelector(".tabname"));
+  };
+ });
+ document.querySelectorAll("[data-move]").forEach(b=>{
+  b.addEventListener("pointerdown",e=>e.stopPropagation());
+  b.onclick=e=>{e.stopPropagation();moveCard(b.dataset.card,+b.dataset.move)};
+ });
+ document.querySelectorAll("[data-col]").forEach(b=>{
+  if(b.dataset.col==="notas")return;
+  let lp=null;
+  b.addEventListener("pointerdown",()=>{clearTimeout(lp);
+   lp=setTimeout(()=>{suppressClickUntil=Date.now()+700;openColumnOptions(b.dataset.col)},650)});
+  ["pointerup","pointercancel","pointermove"].forEach(ev=>
+   b.addEventListener(ev,()=>clearTimeout(lp)));
+  b.addEventListener("contextmenu",e=>{e.preventDefault();openColumnOptions(b.dataset.col)});
+ });
+ document.querySelectorAll(".colname[data-rename]").forEach(el=>{
+  el.addEventListener("contextmenu",e=>{e.preventDefault();openColumnOptions(el.dataset.rename)});
+ });
+ document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openEditor(null,b.dataset.new));
+ document.querySelectorAll("[data-rename]").forEach(el=>
+  el.onclick=()=>startRename(el.dataset.rename,el));
+ document.querySelectorAll("[data-colhandle]").forEach(el=>
+  el.addEventListener("pointerdown",e=>
+   startDrag(e,"col",el.dataset.colhandle,el.closest("[data-colwrap]"))));
+ document.querySelectorAll(".card").forEach(el=>{
+  el.addEventListener("pointerdown",e=>startDrag(e,"card",el.dataset.id,el));
+  el.onclick=()=>{if(Date.now()<suppressClickUntil)return;openDetails(el.dataset.id)};
+ });
+ document.querySelectorAll("[data-note]").forEach(b=>{
+  b.addEventListener("pointerdown",e=>e.stopPropagation());
+  b.onclick=e=>{e.stopPropagation();
+   if(Date.now()<suppressClickUntil)return;openNote(b.dataset.note,null)};
+ });
+}
+function moveCard(id,dir){
+ const c=byId(id);if(!c)return;
+ const ci=state.columns.findIndex(x=>x.id===c.col);
+ const target=state.columns[ci+dir];if(!target)return;
+ state.cards=state.cards.filter(x=>x.id!==id);
+ c.col=target.id;
+ let at=state.cards.length;
+ for(let i=state.cards.length-1;i>=0;i--)
+  if(state.cards[i].col===target.id){at=i+1;break}
+ state.cards.splice(at,0,c);
+ if(window.innerWidth<900)activeCol=target.id; // no celular a tela acompanha
+ persist();render();
+}
+function openColumnOptions(id){
+ const col=state.columns.find(c=>c.id===id);if(!col||id==="notas")return;
+ const n=state.cards.filter(c=>c.col===id).length;
+ sheet.innerHTML=`<button class="x" onclick="closeSheet()">✕</button>
+  <h2>Coluna “${esc(col.title)}”</h2>
+  <p class="hint">${n} ${n===1?"cartão":"cartões"} nesta coluna.</p>
+  <div class="row">
+   <button class="btn gold small" id="co-rename">✎ Renomear</button>
+   <button class="btn danger small" id="co-del">Excluir coluna</button>
+  </div>`;
+ ov.classList.add("open");
+ $("#co-rename").onclick=()=>{closeSheet();
+  const host=document.querySelector(`[data-col="${CSS.escape(id)}"] .tabname`)||
+             document.querySelector(`[data-rename="${CSS.escape(id)}"]`);
+  if(host)startRename(id,host)};
+ $("#co-del").onclick=()=>{closeSheet();deleteColumn(id)};
+}
+/* ===== Colunas: criar, renomear, excluir ===== */
+function createColumn(){
+ const name=(prompt("Nome da nova coluna:","Nova coluna")||"").trim();
+ if(!name)return;
+ if(state.columns.some(c=>norm(c.title)===norm(name))){
+  toast("Já existe uma coluna com esse nome.");return}
+ const col={id:uid(),title:name};
+ const at=state.columns.findIndex(c=>c.id==="notas");
+ if(at>=0)state.columns.splice(at,0,col);else state.columns.push(col);
+ activeCol=col.id;persist();render();
+ toast("Coluna “"+name+"” criada ✓ Toque e segure na aba para arrastar ou ver opções.");
+ requestAnimationFrame(()=>{
+  const b=$("#board"),t=$("#tabs");
+  if(b)b.scrollLeft=b.scrollWidth;if(t)t.scrollLeft=t.scrollWidth});
+}
+function deleteColumn(id){
+ const col=state.columns.find(c=>c.id===id);if(!col)return;
+ if(id==="notas"){toast("A coluna Notas é fixa: não pode ser excluída.");return}
+ if(state.columns.length<=1){toast("O quadro precisa de pelo menos uma coluna.");return}
+ const n=state.cards.filter(c=>c.col===id).length;
+ if(!confirm("Excluir a coluna “"+col.title+"”?\n\n"+
+   (n===0?"Ela está vazia: nenhum cartão será apagado.":
+    n+(n===1?" cartão será apagado junto com ela.":" cartões serão apagados junto com ela."))))return;
+ const bak=JSON.stringify({columns:state.columns,cards:state.cards,activeCol});
+ state.columns=state.columns.filter(c=>c.id!==id);
+ state.cards=state.cards.filter(c=>c.col!==id);
+ if(activeCol===id)activeCol=state.columns[0].id;
+ persist();render();
+ toast("Coluna “"+col.title+"” excluída.",()=>{
+  const d=JSON.parse(bak);state.columns=d.columns;state.cards=d.cards;
+  activeCol=d.activeCol;normalizeState();persist();render()});
+}
+function startRename(colId,host){
+ const col=state.columns.find(c=>c.id===colId);
+ if(colId==="notas"){toast("A coluna Notas é fixa: o nome não muda.");return}
+ if(!col||!host||host.querySelector("input"))return;
+ const old=col.title;
+ host.innerHTML=`<input class="renameinput" value="${esc(old)}" aria-label="Novo nome da coluna">`;
+ const inp=host.querySelector("input");inp.focus();inp.select();
+ let done=false;
+ const finish=commit=>{
+  if(done)return;done=true;
+  const name=inp.value.trim();
+  if(commit&&name&&name!==old){
+   if(state.columns.some(c=>c.id!==colId&&norm(c.title)===norm(name)))
+    toast("Já existe uma coluna com esse nome.");
+   else if(confirm("Renomear a coluna “"+old+"” para “"+name+"”?")){
+    col.title=name;persist();toast("Coluna renomeada para “"+name+"” ✓")}
+  }else if(commit&&!name)toast("O nome da coluna não pode ficar em branco.");
+  render();
+ };
+ inp.addEventListener("keydown",e=>{e.stopPropagation();
+  if(e.key==="Enter"){e.preventDefault();finish(true)}
+  else if(e.key==="Escape")finish(false)});
+ inp.addEventListener("click",e=>e.stopPropagation());
+ inp.addEventListener("pointerdown",e=>e.stopPropagation());
+ inp.addEventListener("blur",()=>setTimeout(()=>finish(false),150));
+}
+
+/* ===== Arrastar cartões e colunas (mouse e toque) =====
+   Mouse: arrasta direto. Toque: toque longo (para não brigar com a
+   rolagem) ou arrastar pela alça ⠿. No celular, segurar o cartão
+   sobre outra aba troca para aquela coluna.                        */
+let drag=null,suppressClickUntil=0;
+const dropInd=document.createElement("div");dropInd.id="dropind";
+document.body.appendChild(dropInd);
+function hideDrop(){dropInd.style.display="none";
+ document.querySelectorAll(".dropinto").forEach(e=>e.classList.remove("dropinto"))}
+function showDropH(left,width,top){dropInd.className="";
+ dropInd.style.display="block";dropInd.style.left=left+"px";
+ dropInd.style.width=width+"px";dropInd.style.top=top+"px";dropInd.style.height="5px"}
+function preventTouch(e){if(drag&&drag.active)e.preventDefault()}
+document.addEventListener("contextmenu",e=>{if(drag)e.preventDefault()});
+function startDrag(e,kind,id,el){
+ if(drag||(e.button!==undefined&&e.button!==0))return;
+ if(e.target.closest(".renameinput,.colplus,.cardnote,.movearrow"))return;
+ if((kind==="col"||kind==="tabcol")&&id==="notas")return;
+ drag={kind,id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+  x:e.clientX,y:e.clientY,active:false,touch:e.pointerType!=="mouse",
+  viaGrip:!!e.target.closest(".colhandle"),
+  timer:null,scrollTimer:null,target:null,tabTimer:null,tabHover:null,ghost:null};
+ if(drag.touch&&!drag.viaGrip)
+  drag.timer=setTimeout(()=>{if(drag&&!drag.active)activateDrag()},380);
+ window.addEventListener("pointermove",onDragMove,{passive:false});
+ window.addEventListener("pointerup",onDragEnd);
+ window.addEventListener("pointercancel",onDragCancel);
+}
+function activateDrag(){
+ if(!drag||drag.active)return;
+ drag.active=true;suppressClickUntil=Date.now()+700;
+ const r=drag.el.getBoundingClientRect();
+ const ghost=drag.el.cloneNode(true);
+ ghost.classList.add("dragghost");ghost.classList.remove("dragsrc","on");
+ ghost.style.width=r.width+"px";ghost.style.left=r.left+"px";ghost.style.top=r.top+"px";
+ if(drag.kind==="col"){ghost.style.height=Math.min(r.height,innerHeight*.72)+"px";
+  ghost.style.overflow="hidden";ghost.style.background="var(--bg)";ghost.style.borderRadius="18px"}
+ document.body.appendChild(ghost);drag.ghost=ghost;
+ drag.offX=drag.x-r.left;drag.offY=Math.min(drag.y-r.top,90);
+ drag.el.classList.add("dragsrc");document.body.classList.add("dragging");
+ window.addEventListener("touchmove",preventTouch,{passive:false});
+ if(navigator.vibrate)try{navigator.vibrate(25)}catch(_){}
+ drag.scrollTimer=setInterval(()=>{if(drag&&drag.active){
+  autoScroll(drag.x,drag.y);updateDrop(drag.x,drag.y)}},60);
+ updateDrop(drag.x,drag.y);
+}
+function autoScroll(x,y){
+ if(y<72)window.scrollBy(0,-14);
+ else if(y>innerHeight-72)window.scrollBy(0,14);
+ const b=$("#board"),t=$("#tabs");
+ if(b&&x<56)b.scrollLeft-=16;else if(b&&x>innerWidth-56)b.scrollLeft+=16;
+ if(t&&x<56)t.scrollLeft-=12;else if(t&&x>innerWidth-56)t.scrollLeft+=12;
+}
+
+function updateDrop(x,y){
+ hideDrop();if(!drag)return;drag.target=null;
+ const el=document.elementFromPoint(x,y);if(!el)return;
+ if(drag.kind==="card"){
+  const tab=el.closest(".tab[data-col]");
+  if(tab){
+   tab.classList.add("dropinto");
+   drag.target={col:tab.dataset.col,before:null};
+   if(innerWidth<900&&tab.dataset.col!==activeCol){
+    if(drag.tabHover!==tab.dataset.col){
+     clearTimeout(drag.tabTimer);drag.tabHover=tab.dataset.col;
+     drag.tabTimer=setTimeout(()=>{if(drag&&drag.active){
+      activeCol=drag.tabHover;render();
+      const src=document.querySelector('.card[data-id="'+CSS.escape(drag.id)+'"]');
+      if(src){drag.el=src;src.classList.add("dragsrc")}
+      updateDrop(drag.x,drag.y)}},550)}
+   }else{clearTimeout(drag.tabTimer);drag.tabHover=null}
+   return;
+  }
+  clearTimeout(drag.tabTimer);drag.tabHover=null;
+  const cardEl=el.closest(".card[data-id]");
+  if(cardEl&&cardEl.dataset.id!==drag.id){
+   const wrap=cardEl.closest("[data-cards]");if(!wrap)return;
+   const r=cardEl.getBoundingClientRect();let beforeId,lineY;
+   if(y<r.top+r.height/2){beforeId=cardEl.dataset.id;lineY=r.top-7}
+   else{
+    const sibs=[...wrap.querySelectorAll(".card[data-id]")];
+    const nxt=sibs.slice(sibs.indexOf(cardEl)+1).find(n=>n.dataset.id!==drag.id);
+    beforeId=nxt?nxt.dataset.id:null;lineY=r.bottom+2}
+   const wr=wrap.getBoundingClientRect();
+   showDropH(wr.left,wr.width,lineY);
+   drag.target={col:wrap.dataset.cards,before:beforeId};return;
+  }
+  const wrap=el.closest("[data-cards]");
+  if(wrap){
+   const cards=[...wrap.querySelectorAll(".card[data-id]")]
+    .filter(n=>n.dataset.id!==drag.id);
+   if(!cards.length){wrap.classList.add("dropinto");
+    drag.target={col:wrap.dataset.cards,before:null};return}
+   const last=cards[cards.length-1].getBoundingClientRect();
+   if(y>last.bottom){const wr=wrap.getBoundingClientRect();
+    showDropH(wr.left,wr.width,last.bottom+2);
+    drag.target={col:wrap.dataset.cards,before:null}}
+   return;
+  }
+  const colWrap=el.closest("[data-colwrap]");
+  if(colWrap){drag.target={col:colWrap.dataset.colwrap,before:null};
+   const w=colWrap.querySelector("[data-cards]");
+   if(w)w.classList.add("dropinto")}
+  return;
+ }
+ /* reordenar colunas */
+ const isTab=drag.kind==="tabcol";
+ const tEl=isTab?el.closest(".tab[data-col]"):el.closest("[data-colwrap]");
+ if(!tEl)return;
+ const tid=isTab?tEl.dataset.col:tEl.dataset.colwrap;
+ if(tid===drag.id)return;
+ const r=tEl.getBoundingClientRect();let beforeId,lineX;
+ if(tid==="notas"){beforeId="notas";lineX=r.left-7}
+ else if(x<r.left+r.width/2){beforeId=tid;lineX=r.left-7}
+ else{
+  const ids=state.columns.map(c=>c.id);
+  beforeId=ids.slice(ids.indexOf(tid)+1).find(id=>id!==drag.id)||null;
+  lineX=r.right+2}
+ dropInd.className="vert";dropInd.style.display="block";
+ dropInd.style.left=lineX+"px";dropInd.style.top=r.top+"px";
+ dropInd.style.width="5px";dropInd.style.height=r.height+"px";
+ drag.target={before:beforeId};
+}
+
+function onDragMove(e){
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(!drag.active){
+  const d=Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY);
+  if(drag.touch&&!drag.viaGrip){if(d>12)cleanupDrag();return}
+  if(d>6)activateDrag();else return;
+ }
+ e.preventDefault();
+ drag.ghost.style.left=(e.clientX-drag.offX)+"px";
+ drag.ghost.style.top=(e.clientY-drag.offY)+"px";
+ autoScroll(e.clientX,e.clientY);
+ updateDrop(e.clientX,e.clientY);
+}
+function commitDrag(){
+ if(!drag||!drag.target)return;
+ if(drag.kind==="card"){
+  const c=byId(drag.id);if(!c)return;
+  const from=c.col;
+  state.cards=state.cards.filter(x=>x.id!==c.id);
+  c.col=drag.target.col;
+  if(drag.target.before){
+   const i=state.cards.findIndex(x=>x.id===drag.target.before);
+   if(i>=0)state.cards.splice(i,0,c);else state.cards.push(c);
+  }else{
+   let last=-1;state.cards.forEach((x,i)=>{if(x.col===c.col)last=i});
+   if(last>=0)state.cards.splice(last+1,0,c);else state.cards.push(c);
+  }
+  if(innerWidth<900)activeCol=c.col;
+  persist();render();
+  if(from!==c.col)toast("Cartão movido para “"+colLabel(c.col)+"” ✓");
+ }else{
+  const col=state.columns.find(c=>c.id===drag.id);if(!col||col.id==="notas")return;
+  state.columns=state.columns.filter(c=>c.id!==col.id);
+  if(drag.target.before){
+   const i=state.columns.findIndex(c=>c.id===drag.target.before);
+   if(i>=0)state.columns.splice(i,0,col);else state.columns.push(col);
+  }else state.columns.push(col);
+  pinNotas(state); // Notas continua sendo a última, sempre
+  persist();render();
+ }
+}
+function cleanupDrag(){
+ if(!drag)return;
+ clearTimeout(drag.timer);clearTimeout(drag.tabTimer);
+ clearInterval(drag.scrollTimer);
+ if(drag.ghost)drag.ghost.remove();
+ if(drag.el)drag.el.classList.remove("dragsrc");
+ document.body.classList.remove("dragging");
+ window.removeEventListener("pointermove",onDragMove);
+ window.removeEventListener("pointerup",onDragEnd);
+ window.removeEventListener("pointercancel",onDragCancel);
+ window.removeEventListener("touchmove",preventTouch);
+ hideDrop();drag=null;
+}
+function onDragEnd(e){
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ if(drag.active){e.preventDefault();suppressClickUntil=Date.now()+500;commitDrag()}
+ cleanupDrag();
+}
+function onDragCancel(e){
+ if(drag&&e.pointerId===drag.pointerId)cleanupDrag();
+}
+const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function advanceDate(dateStr,rec){
+ const d=new Date(dateStr+"T12:00:00");
+ if(rec==="uteis"){do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6)}
+ else if(rec==="diaria")d.setDate(d.getDate()+1);
+ else if(rec==="semanal")d.setDate(d.getDate()+7);
+ else if(rec==="mensal"){const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last))}
+ return isoOf(d);
+}
+function nextDue(c){return advanceDate(c.due||todayStr(),c.rec)}
+let toastTimer=null;
+function toast(msg,undoFn){
+ $("#toastmsg").textContent=msg;
+ const b=$("#toastbtn");b.hidden=!undoFn;
+ b.onclick=()=>{if(undoFn)undoFn();hideToast()};
+ $("#toast").classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,undoFn?10000:4200);
+}
+function hideToast(){$("#toast").classList.remove("show")}
+</script>
+<script>
+const ov=$("#ov"),sheet=$("#sheet");
+function closeSheet(){ov.classList.remove("open")}
+ov.addEventListener("click",e=>{if(e.target===ov)closeSheet()});
+const colLabel=v=>(state.columns.find(x=>x.id===v)||{}).title||v;
+const prioLabel=p=>({alta:"Alta",media:"Média",baixa:"Baixa"}[p]||"—");
+const recLabel=r=>({uteis:"Dias úteis",diaria:"Diária",semanal:"Semanal",mensal:"Mensal"}[r]||"Não repete");
+
+function openDetails(id){
+ const c=byId(id);if(!c)return;
+ const prev=strip(c.note);
+ sheet.innerHTML=`<button class="x" onclick="closeSheet()">✕</button>
+  <h2>${esc(c.title)}</h2>
+  ${prev?`<div class="noteprev">${esc(prev.slice(0,600))}${prev.length>600?"…":""}</div>`:`<p class="hint">Sem nota.</p>`}
+  <div class="noteline"><b>Nota</b>
+   <button class="noteicon" id="d-note" title="Abrir nota">🗒</button>
+   <span class="hint">${prev?"Toque para ler a nota inteira":"Toque para escrever"}</span></div>
+  <div class="meta">
+   Coluna: <b>${colLabel(c.col)}</b><br>
+   Lembrete: <b>${c.due?"🔔 "+esc(dueLabel(c)):"—"}</b><br>
+   Recorrência: <b>${recLabel(c.rec)}</b> · Prioridade: <b>${prioLabel(c.prio)}</b><br>
+   Categoria: <b>${esc(c.cat||"—")}</b><br>
+   Criado em: ${new Date(c.created).toLocaleString("pt-BR")}
+  </div>
+  <div class="row">
+   <button class="btn gold small" id="d-edit">✎ Editar</button>
+   <button class="btn danger small" id="d-del">Apagar cartão</button>
+  </div>`;
+ ov.classList.add("open");
+ $("#d-note").onclick=()=>openNote(id,()=>openDetails(id));
+ $("#d-edit").onclick=()=>openEditor(id);
+ $("#d-del").onclick=()=>{
+  if(!confirm("Apagar este cartão?"))return;
+  const bak=JSON.stringify(c);
+  state.cards=state.cards.filter(x=>x.id!==id);persist();render();closeSheet();
+  toast("Cartão apagado.",()=>{state.cards.push(JSON.parse(bak));persist();render()});
+ };
+}
+
+function openEditor(id,col){
+ const isNew=!id;
+ const c=isNew?{id:uid(),title:"",note:"",col:col||activeCol,due:"",time:"",rec:"",prio:"",cat:"",created:Date.now()}:byId(id);
+ if(!c)return;
+ if(isNew)state.cards.push(c); // entra já, para a Nota poder ser escrita antes de salvar o resto
+ const isNote=c.col==="notas";
+ const fields=`
+  <div class="grid2">
+   <div><label class="f">Coluna</label><select class="t" id="e-col">
+    ${state.columns.map(col=>`<option value="${esc(col.id)}" ${c.col===col.id?"selected":""}>${esc(col.title)}</option>`).join("")}</select></div>
+   <div><label class="f">Prioridade</label><select class="t" id="e-prio">
+    <option value="">Sem prioridade</option>
+    ${[["alta","Alta"],["media","Média"],["baixa","Baixa"]].map(([v,l])=>`<option value="${v}" ${c.prio===v?"selected":""}>${l}</option>`).join("")}</select></div>
+   <div><label class="f">🔔 Lembrete (data)</label><input class="t" type="date" id="e-due" value="${esc(c.due||"")}"></div>
+   <div><label class="f">Hora do lembrete</label><input class="t" type="time" id="e-time" value="${esc(c.time||"")}"></div>
+   <div><label class="f">Recorrência do lembrete</label><select class="t" id="e-rec">
+    <option value="">Não repete</option>
+    ${[["uteis","Dias úteis"],["diaria","Diária"],["semanal","Semanal"],["mensal","Mensal"]].map(([v,l])=>`<option value="${v}" ${c.rec===v?"selected":""}>${l}</option>`).join("")}</select></div>
+   <div><label class="f">Categoria</label><input class="t" id="e-cat" value="${esc(c.cat||"")}" placeholder="Ex.: Finanças, Compras, Projetos"></div>
+  </div>
+  <p class="hint">🔔 O lembrete aparece como etiqueta no cartão (sem alarme sonoro). Sem hora, fica às 09:00.</p>`;
+ const prev=strip(c.note);
+ sheet.innerHTML=`<button class="x" id="e-x">✕</button>
+  <h2>${isNew?(isNote?"Nova anotação":"Novo cartão"):"Editar cartão"}</h2>
+  <label class="f">Título</label>
+  <input class="t" id="e-title" value="${esc(c.title)}" placeholder="${isNote?"Título da anotação":"O que precisa ser feito?"}">
+  <div class="noteline"><b>Nota</b>
+   <button class="noteicon" id="e-note" title="Abrir nota em tela cheia">🗒</button>
+   <span class="hint" id="e-noteprev">${prev?esc(prev.slice(0,90)):"Toque no ícone para escrever a nota"}</span></div>
+  ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}
+  <div class="row">
+   <button class="btn gold" id="e-save">Salvar</button>
+   <button class="btn ghost" id="e-cancel">Cancelar</button>
+   ${isNew?"":`<button class="btn danger" id="e-del">Apagar</button>`}
+  </div>`;
+ ov.classList.add("open");
+ setTimeout(()=>$("#e-title").focus(),60);
+ const discardNew=()=>{if(isNew||!c.title){state.cards=state.cards.filter(x=>x.id!==c.id);persist();render()}};
+ $("#e-x").onclick=()=>{discardNew();closeSheet()};
+ $("#e-cancel").onclick=()=>{discardNew();closeSheet()};
+ $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;openNote(c.id,()=>openEditor(c.id))};
+ $("#e-save").onclick=()=>{
+  const title=$("#e-title").value.trim();
+  if(!title){toast("Dê um título ao cartão.");$("#e-title").focus();return}
+  const due=$("#e-due").value;
+  Object.assign(c,{title,col:$("#e-col").value,prio:$("#e-prio").value,due,
+   time:due?($("#e-time").value||"09:00"):"",rec:due?$("#e-rec").value:"",
+   cat:$("#e-cat").value.trim()});
+  if(due)c.recDay=+due.slice(8,10);else delete c.recDay;
+  activeCol=c.col;persist();render();closeSheet();toast("Cartão salvo ✓");
+ };
+ const del=$("#e-del");
+ if(del)del.onclick=()=>{if(confirm("Apagar este cartão?")){
+  const bak=JSON.stringify(c);state.cards=state.cards.filter(x=>x.id!==c.id);
+  persist();render();closeSheet();
+  toast("Cartão apagado.",()=>{state.cards.push(JSON.parse(bak));persist();render()});}};
+}
+</script>
+<script>
+let noteCard=null,noteBack=null,noteEditable=false,saveTimer=null,savedRange=null;
+const nc=$("#notecontent");
+function linkify(el){
+ // transforma URLs em texto puro em links clicáveis (só na leitura)
+ const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
+ nodes.forEach(n=>{
+  if(n.parentElement.closest("a"))return;
+  const m=n.textContent.match(/https?:\/\/[^\s<]+/);if(!m)return;
+  const parts=n.textContent.split(/(https?:\/\/[^\s<]+)/g),frag=document.createDocumentFragment();
+  parts.forEach(p=>{if(/^https?:\/\//.test(p)){const a=document.createElement("a");
+    a.href=p;a.target="_blank";a.rel="noopener";a.textContent=p;frag.appendChild(a)}
+   else frag.appendChild(document.createTextNode(p))});
+  n.replaceWith(frag);
+ });
+}
+function openNote(id,back){
+ noteCard=byId(id);if(!noteCard)return;noteBack=back||null;
+ $("#notetitle").textContent=noteCard.title||"Nota";
+ nc.innerHTML=noteCard.note||"";
+ const has=strip(noteCard.note)||/<img/i.test(noteCard.note||"");
+ setEditable(!has);
+ $("#fmtbar").classList.remove("open");$("#exportbar").classList.remove("open");
+ $("#saved").textContent="";
+ $("#noteview").classList.add("open");
+ if(!has)setTimeout(()=>nc.focus(),80);
+}
+function setEditable(on){
+ noteEditable=on;nc.contentEditable=on?"true":"false";
+ $("#nedit").classList.toggle("on",on);
+ $("#nedit").title=on?"Editando":"Editar nota";
+ if(!on){linkify(nc);$("#fmtbar").classList.remove("open")}
+}
+function saveNote(){
+ if(!noteCard)return;
+ noteCard.note=nc.innerHTML;persist();render();
+ $("#saved").textContent="Salvo ✓";
+}
+nc.addEventListener("input",()=>{$("#saved").textContent="…";
+ clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,500)});
+document.addEventListener("selectionchange",()=>{
+ const s=getSelection();
+ if(s.rangeCount&&nc.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();
+});
+$("#nback").onclick=()=>{clearTimeout(saveTimer);saveNote();
+ $("#noteview").classList.remove("open");noteCard=null;
+ if(noteBack){const b=noteBack;noteBack=null;b()}};
+$("#nedit").onclick=()=>{
+ if(noteEditable){clearTimeout(saveTimer);saveNote();setEditable(false);nc.blur()}
+ else{setEditable(true);nc.focus()}};
+$("#nfmt").onclick=()=>{
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
+ $("#fmtbar").classList.toggle("open");$("#exportbar").classList.remove("open")};
+$("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open");$("#fmtbar").classList.remove("open")};
+document.querySelectorAll("#fmtbar [data-cmd]").forEach(b=>{
+ b.addEventListener("mousedown",e=>e.preventDefault());
+ b.onclick=()=>{document.execCommand(b.dataset.cmd);nc.focus();saveNote()}});
+function highlight(color){
+ const s=getSelection();
+ if(!s.rangeCount||s.isCollapsed){toast("Selecione o trecho para destacar.");return}
+ document.execCommand("styleWithCSS",false,true);document.execCommand("hiliteColor",false,color);saveNote();
+}
+$("#hly").addEventListener("mousedown",e=>e.preventDefault());
+$("#hlb").addEventListener("mousedown",e=>e.preventDefault());
+$("#hly").onclick=()=>highlight("#fff59d");
+$("#hlb").onclick=()=>highlight("#bbdefb");
+$("#ncheck").addEventListener("mousedown",e=>e.preventDefault());
+$("#ncheck").onclick=()=>{
+ document.execCommand("insertHTML",false,'<div><input type="checkbox"> </div>');
+ nc.focus();saveNote()};
+$("#nerase").addEventListener("mousedown",e=>e.preventDefault());
+$("#nerase").onclick=()=>{
+ const s=getSelection();
+ if(!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode)){
+  toast("Selecione o texto formatado e toque na borracha.");return}
+ const text=s.toString(),r=s.getRangeAt(0);
+ r.deleteContents();r.insertNode(document.createTextNode(text));
+ s.collapseToEnd();saveNote();toast("Formatação limpa ✓")};
+$("#ndel").onclick=()=>{
+ if(!strip(nc.innerHTML)&&!/<img/i.test(nc.innerHTML)){toast("A nota já está em branco.");return}
+ if(!confirm("Apagar todo o texto desta nota?"))return;
+ const bak=nc.innerHTML;nc.innerHTML="";saveNote();setEditable(true);nc.focus();
+ toast("Nota apagada.",()=>{nc.innerHTML=bak;saveNote()})};
+nc.addEventListener("click",e=>{
+ const img=e.target.closest("img");
+ if(img){$("#imgview img").src=img.src;$("#imgview").classList.add("open")}
+});
+$("#imgview").onclick=()=>$("#imgview").classList.remove("open");
+/* imagens: comprimidas (máx. 1280px, JPEG) e guardadas como data URL
+   na nota; na tela aparece o thumbnail, toque abre em tela cheia    */
+function insertImageFile(file){
+ if(!file||!file.type.startsWith("image/"))return;
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{
+  URL.revokeObjectURL(url);
+  const max=1280,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const cv=document.createElement("canvas");
+  cv.width=Math.max(1,Math.round(img.naturalWidth*sc));
+  cv.height=Math.max(1,Math.round(img.naturalHeight*sc));
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.drawImage(img,0,0,cv.width,cv.height);
+  const data=cv.toDataURL("image/jpeg",0.82);
+  if(!noteEditable)setEditable(true);
+  nc.focus();
+  const sel=getSelection();
+  if(savedRange){sel.removeAllRanges();sel.addRange(savedRange)}
+  document.execCommand("insertHTML",false,
+   `<img src="${data}" alt="imagem">&nbsp;`);
+  saveNote();toast("Imagem inserida ✓");
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);toast("Não consegui ler essa imagem.")};
+ img.src=url;
+}
+$("#nimg").onclick=()=>$("#imgfile").click();
+$("#imgfile").onchange=e=>{insertImageFile(e.target.files[0]);e.target.value=""};
+nc.addEventListener("paste",e=>{
+ /* Excel/OneNote copiam a tabela E uma imagem dela: se houver tabela
+    no HTML da área de transferência, cola a tabela editável.       */
+ const html=e.clipboardData?.getData("text/html")||"";
+ if(/<table[\s>]/i.test(html))return; // colagem padrão: células editáveis
+ const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith("image/"));
+ if(f){e.preventDefault();insertImageFile(f)}});
+nc.addEventListener("dragover",e=>e.preventDefault());
+nc.addEventListener("drop",e=>{
+ const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith("image/"));
+ if(f){e.preventDefault();insertImageFile(f)}});
+</script>
+<script>
+function download(name,blob){
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const fileBase=()=>((noteCard?.title||"nota").replace(/[\\/:*?"<>|]/g,"").trim()||"nota");
+function noteText(){
+ const d=document.createElement("div");d.innerHTML=nc.innerHTML;
+ d.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
+ d.querySelectorAll("td,th").forEach(b=>b.append("\t"));
+ d.querySelectorAll("div,p,li,tr").forEach(b=>b.append("\n"));
+ d.querySelectorAll("img").forEach(i=>i.replaceWith("[imagem]"));
+ return d.textContent.replace(/\n{3,}/g,"\n\n").trim();
+}
+$("#exp-txt").onclick=()=>{
+ download(fileBase()+".txt",new Blob([(noteCard.title||"Nota")+"\n\n"+noteText()],{type:"text/plain;charset=utf-8"}));
+ toast("TXT exportado ✓")};
+function rtfEsc(s){return[...s].map(ch=>{
+ const n=ch.codePointAt(0);
+ if(ch==="\\"||ch==="{"||ch==="}")return"\\"+ch;
+ return n<128?ch:"\\u"+(n>32767?n-65536:n)+"?"}).join("")}
+function nodeRtf(node){
+ let out="";
+ node.childNodes.forEach(n=>{
+  if(n.nodeType===3){out+=rtfEsc(n.textContent);return}
+  if(n.nodeType!==1)return;
+  const tag=n.tagName.toLowerCase(),inner=nodeRtf(n);
+  const st=(n.getAttribute&&n.getAttribute("style"))||"";
+  let pre="",post="";
+  if(tag==="b"||tag==="strong"||/font-weight:\s*(bold|[6-9]00)/.test(st)){pre+="\\b ";post="\\b0 "+post}
+  if(tag==="i"||tag==="em"){pre+="\\i ";post="\\i0 "+post}
+  if(tag==="u"){pre+="\\ul ";post="\\ulnone "+post}
+  if(tag==="s"||tag==="strike"||tag==="del"){pre+="\\strike ";post="\\strike0 "+post}
+  if(/background[^;]*(255,\s*245|#fff59d|yellow)/i.test(st)){pre+="\\highlight7 ";post="\\highlight0 "+post}
+  if(/background[^;]*(187,\s*222|#bbdefb)/i.test(st)){pre+="\\highlight3 ";post="\\highlight0 "+post}
+  if(tag==="br"){out+="\\line ";return}
+  if(tag==="img"){
+   const m=(n.src||"").match(/^data:image\/(jpeg|png);base64,(.+)$/);
+   if(m){const bin=atob(m[2]);let hex="";
+    for(let i=0;i<bin.length;i++)hex+=bin.charCodeAt(i).toString(16).padStart(2,"0");
+    const w=n.naturalWidth||416,h=n.naturalHeight||312,sc=Math.min(1,416/Math.max(w,h));
+    out+=`{\\pict\\${m[1]==="png"?"pngblip":"jpegblip"}\\picwgoal${Math.round(w*sc)*15}\\pichgoal${Math.round(h*sc)*15} ${hex}}\\par `}
+   else out+="[imagem] ";
+   return}
+  if(tag==="td"||tag==="th"){out+=pre+inner+post+"\\tab ";return}
+  if(tag==="tr"){out+="\\par "+pre+inner+post;return}
+  if(tag==="input"&&n.type==="checkbox"){out+=(n.checked?"[x] ":"[ ] ");return}
+  if(tag==="li"){out+="\\par \\bullet  "+pre+inner+post;return}
+  if(tag==="div"||tag==="p"){out+="\\par "+pre+inner+post;return}
+  if(tag==="a"){out+=`{\\field{\\*\\fldinst HYPERLINK "${n.href}"}{\\fldrslt \\ul ${inner}}}`;return}
+  out+=pre+inner+post;
+ });
+ return out;
+}
+$("#exp-rtf").onclick=()=>{
+ const rtf=`{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0 Calibri;}}{\\colortbl;\\red0\\green0\\blue0;\\red0\\green0\\blue255;\\red187\\green222\\blue251;\\red0\\green0\\blue0;\\red0\\green0\\blue0;\\red0\\green0\\blue0;\\red255\\green245\\blue157;}\\f0\\fs24 {\\b\\fs32 ${rtfEsc(noteCard.title||"Nota")}}\\par ${nodeRtf(nc)}}`;
+ download(fileBase()+".rtf",new Blob([rtf],{type:"application/rtf"}));
+ toast("RTF exportado ✓")};
+$("#exp-pdf").onclick=()=>{
+ $("#printarea").innerHTML=`<h1>${esc(noteCard.title||"Nota")}</h1>`+nc.innerHTML;
+ toast("Na janela de impressão, escolha “Salvar como PDF”.");
+ setTimeout(()=>window.print(),350)};
+</script>
+<script>
+/* ===== Topo e início ===== */
+$("#btnsearch").onclick=()=>{
+ const bar=$("#searchbar"),open=bar.classList.toggle("open");
+ if(open)$("#search").focus();
+ else{query="";$("#search").value="";render()}};
+$("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});
+$("#btnnew").onclick=()=>openEditor(null,activeCol);
+$("#btnnewcol").onclick=createColumn;
+$("#btnsync").onclick=()=>openSync(); // drive-sync.js carrega depois
+let resizeT;window.addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(render,200)});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
+load();render();
+</script>
+<script src="./drive-sync.js"></script>
+<script>
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
