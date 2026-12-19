@@ -227,7 +227,7 @@ const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const strip=h=>{const d=document.createElement("div");d.innerHTML=h||"";return d.textContent.trim()};
+const strip=h=>{const d=document.createElement("div");d.innerHTML=(h||"").replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi," ");return d.textContent.replace(/\s+/g," ").trim()};
 let state={cards:[],columns:JSON.parse(JSON.stringify(DEFAULT_COLS)),updatedAt:0};
 let activeCol="imediato",query="";
 
