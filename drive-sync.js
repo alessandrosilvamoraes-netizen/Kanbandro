@@ -15,7 +15,7 @@
    apenas o arquivo que ele mesmo cria (kanbandro-dados.json), nunca o
    restante do seu Drive.
    ===================================================================== */
-const GOOGLE_CLIENT_ID = "COLE_SEU_CLIENT_ID_AQUI";
+const GOOGLE_CLIENT_ID = "1028573410702-e6e8cik7f25cnbi920a3rp1ersnsbaet.apps.googleusercontent.com";
 const DRIVE_FILE_NAME = "kanbandro-dados.json";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
