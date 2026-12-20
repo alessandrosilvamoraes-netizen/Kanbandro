@@ -51,7 +51,7 @@ main{padding:14px 14px 40px;max-width:2080px;margin:auto}
 .card:active{cursor:grabbing}
 .card.dragsrc{opacity:.32}
 .cardtools{float:right;display:flex;align-items:center;gap:3px;margin:-5px -5px 4px 8px}
-.cardtools .cardnote{width:31px;height:31px;border-radius:50%;background:#fff3d6;color:#8a6100;border:1.5px solid rgba(246,184,29,.75);font-size:15px;display:grid;place-items:center;flex:none}
+.cardtools .cardnote{min-width:64px;height:34px;padding:0 12px;border-radius:999px;background:#fff3d6;color:#8a6100;border:1.5px solid rgba(246,184,29,.75);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;flex:none}
 .cardnote:hover{background:#ffe9b0}
 .column.notas-col{background:rgba(246,184,29,.10);border:1.5px solid rgba(246,184,29,.48);border-radius:22px;padding:12px}
 .column.notas-col .card{background:#fffdf6;border:1.5px solid rgba(246,184,29,.55);box-shadow:0 2px 12px rgba(246,184,29,.16)}
@@ -96,7 +96,7 @@ body.dragging *{cursor:grabbing!important}
 .brand{font-size:clamp(22px,3vw,29px)}
 #syncstatus{font-size:11.5px;color:#cfe2f3;margin:0;text-align:right;line-height:1.25;max-width:150px;align-self:center}
 @media(max-width:640px){#syncstatus{display:none}}
-.cardnote{width:38px;height:38px;font-size:18px}
+.cardnote{min-width:72px;height:38px;font-size:15px}
 .tagsrow{display:flex;align-items:center;gap:8px;margin-top:2px}
 .tagsrow .tags{flex:1;min-width:0}
 .movearrow{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:17px;font-weight:800;display:grid;place-items:center}
@@ -351,7 +351,7 @@ function cardHtml(c){
  const ci=state.columns.findIndex(x=>x.id===c.col);
  const leftOff=ci<=0,rightOff=ci<0||ci>=state.columns.length-1;
  return`<article class="card p-${c.prio||""} ${c.col==="feito"?"done":""}" data-id="${c.id}" title="Arraste para mover (no celular, toque e segure)">
-  <div class="cardtools">${hasNote?`<button class="cardnote" data-note="${esc(c.id)}" title="Abrir a nota" aria-label="Abrir a nota de ${esc(c.title)}">🗒</button>`:""}</div>
+  <div class="cardtools">${hasNote?`<button class="cardnote" data-note="${esc(c.id)}" title="Abrir a nota" aria-label="Abrir a nota de ${esc(c.title)}">🗒 Nota</button>`:""}</div>
   <h3>${esc(c.title)}</h3>${prev?`<div class="preview">${esc(prev)}</div>`:""}
   <div class="tagsrow">
    <button class="movearrow ${leftOff?"off":""}" data-move="-1" data-card="${esc(c.id)}" title="Mover para a coluna anterior" aria-label="Mover ${esc(c.title)} para a coluna anterior" ${leftOff?"disabled":""}>‹</button>
@@ -976,6 +976,11 @@ $("#imgfile").addEventListener("change",e=>{
   saveNote();toast("Imagem inserida ✓")};
  im.onerror=()=>{URL.revokeObjectURL(url);toast("Não consegui ler essa imagem.")};
  im.src=url});
+
+$("#btnsearch").onclick=()=>{
+ const bar=$("#searchbar"),open=bar.classList.toggle("open");
+ if(open)$("#search").focus();
+ else{$("#search").value="";query="";render()}};
 $("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});
 $("#btnnew").onclick=()=>openEditor(null,activeCol);
 $("#btnnewcol").onclick=createColumn;
@@ -985,7 +990,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v22.js"></script>
+<script src="./drive-sync-v23.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
