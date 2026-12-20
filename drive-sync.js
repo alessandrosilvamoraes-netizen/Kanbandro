@@ -23,8 +23,10 @@ const driveConfigured = () =>
   !!GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.startsWith("COLE_");
 
 let tokenClient = null;
-let accessToken = sessionStorage.getItem("kb-drive-token") || "";
-let tokenExpiry = +sessionStorage.getItem("kb-drive-token-exp") || 0;
+let accessToken = localStorage.getItem("kb-drive-token") || sessionStorage.getItem("kb-drive-token") || "";
+let tokenExpiry = +localStorage.getItem("kb-drive-token-exp") || +sessionStorage.getItem("kb-drive-token-exp") || 0;
+let driveWasConnected = localStorage.getItem("kb-drive-connected") === "1";
+let renewTimer = null;
 let driveFileId = localStorage.getItem("kb-drive-file-id") || "";
 let baseUpdatedAt = +localStorage.getItem("kb-drive-base") || 0; // último carimbo sincronizado (ancestral comum)
 let driveTimer = null, driveBusy = false, driveDirty = false;
@@ -72,8 +74,8 @@ async function driveFetch(url, opts = {}) {
   });
   if (r.status === 401) { // token vencido
     accessToken = ""; tokenExpiry = 0;
-    sessionStorage.removeItem("kb-drive-token");
-    sessionStorage.removeItem("kb-drive-token-exp");
+    localStorage.removeItem("kb-drive-token");
+    localStorage.removeItem("kb-drive-token-exp");
     setSyncStatus("☁ Drive: toque em ↻ p/ reconectar");
     throw new Error("unauthorized");
   }
@@ -204,38 +206,59 @@ async function driveSyncNow() {
   }
 }
 
-function driveConnect() {
-  if (!driveConfigured()) {
-    toast("Falta colar o GOOGLE_CLIENT_ID no código (veja o README).");
-    return;
-  }
-  if (!window.google || !google.accounts || !google.accounts.oauth2) {
-    toast("O login do Google ainda está carregando — tente de novo em instantes.");
-    return;
-  }
-  if (!tokenClient) {
-    tokenClient = google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID,
-      scope: DRIVE_SCOPE,
-      callback: resp => {
-        if (resp.error) { toast("Autorização cancelada."); return; }
-        accessToken = resp.access_token;
-        tokenExpiry = Date.now() + (resp.expires_in || 3600) * 1000 - 60000;
-        sessionStorage.setItem("kb-drive-token", accessToken);
-        sessionStorage.setItem("kb-drive-token-exp", String(tokenExpiry));
-        closeSheet();
-        driveSyncNow();
+function saveToken(resp) {
+  accessToken = resp.access_token;
+  tokenExpiry = Date.now() + (resp.expires_in || 3600) * 1000 - 60000;
+  localStorage.setItem("kb-drive-token", accessToken);
+  localStorage.setItem("kb-drive-token-exp", String(tokenExpiry));
+  localStorage.setItem("kb-drive-connected", "1");
+  driveWasConnected = true;
+  clearTimeout(renewTimer);
+  // Renova sozinho um pouco antes de vencer, enquanto o app estiver aberto.
+  renewTimer = setTimeout(() => driveConnect(true),
+    Math.max(30000, tokenExpiry - Date.now() - 5 * 60000));
+}
+function ensureTokenClient(silent) {
+  if (tokenClient) return true;
+  if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: DRIVE_SCOPE,
+    callback: resp => {
+      if (resp.error) {
+        if (!silent) toast("Autorização cancelada.");
+        else initialSyncStatus();
+        return;
       }
-    });
+      saveToken(resp);
+      closeSheet();
+      driveSyncNow();
+    },
+    error_callback: () => { if (!silent) toast("Não consegui abrir o login do Google."); else initialSyncStatus(); }
+  });
+  return true;
+}
+function driveConnect(silent) {
+  if (!driveConfigured()) {
+    if (!silent) toast("Falta colar o GOOGLE_CLIENT_ID no código (veja o README).");
+    return;
   }
-  tokenClient.requestAccessToken({ prompt: driveFileId ? "" : "consent" });
+  if (!ensureTokenClient(silent)) {
+    if (!silent) toast("O login do Google ainda está carregando — tente de novo em instantes.");
+    return;
+  }
+  // Silencioso: sem tela, reaproveita a autorização já dada.
+  tokenClient.requestAccessToken({ prompt: silent || driveFileId ? "" : "consent" });
 }
 function driveDisconnect() {
   if (accessToken && window.google && google.accounts)
     google.accounts.oauth2.revoke(accessToken, () => {});
   accessToken = ""; tokenExpiry = 0;
-  sessionStorage.removeItem("kb-drive-token");
-  sessionStorage.removeItem("kb-drive-token-exp");
+  clearTimeout(renewTimer);
+  localStorage.removeItem("kb-drive-token");
+  localStorage.removeItem("kb-drive-token-exp");
+  localStorage.removeItem("kb-drive-connected");
+  driveWasConnected = false;
   initialSyncStatus();
   toast("Google Drive desconectado. Os dados locais continuam aqui.");
 }
@@ -305,4 +328,16 @@ document.querySelector("#importfile").onchange = async e => {
 
 /* Ao abrir: se já houver token válido nesta sessão, sincroniza. */
 initialSyncStatus();
-if (driveConfigured() && driveConnected()) driveSyncNow();
+if (driveConfigured() && driveConnected()) {
+  saveToken({ access_token: accessToken, expires_in: Math.max(60, (tokenExpiry - Date.now()) / 1000 + 60) });
+  driveSyncNow();
+} else if (driveConfigured() && driveWasConnected && navigator.onLine) {
+  // Já conectou antes neste aparelho: tenta reconectar sozinho, sem tela.
+  setSyncStatus("☁ Reconectando ao Drive…");
+  let tries = 0;
+  const waitGis = setInterval(() => {
+    if (window.google && google.accounts && google.accounts.oauth2) {
+      clearInterval(waitGis); driveConnect(true);
+    } else if (++tries > 25) { clearInterval(waitGis); initialSyncStatus(); }
+  }, 200);
+}

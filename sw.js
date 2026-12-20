@@ -1,7 +1,7 @@
 "use strict";
 /* Kanbandro PWA — service worker (cache offline do app shell).
    Caminhos relativos: funciona na raiz ou em subpasta (/kanbandro/). */
-const CACHE = "kanbandro-v3";
+const CACHE = "kanbandro-v4";
 const SHELL = [
   "./",
   "./index.html",
