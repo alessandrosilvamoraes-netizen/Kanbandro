@@ -428,7 +428,7 @@ function openColumnOptions(id){
    <button class="btn gold small" id="co-rename">✎ Renomear</button>
    <button class="btn danger small" id="co-del">Excluir coluna</button>
   </div>`;
- ov.classList.add("open");
+ ov.classList.add("open");kbPush("sheet");
  $("#co-rename").onclick=()=>{closeSheet();
   const host=document.querySelector(`[data-col="${CSS.escape(id)}"] .tabname`)||
              document.querySelector(`[data-rename="${CSS.escape(id)}"]`);
@@ -704,7 +704,23 @@ function hideToast(){$("#toast").classList.remove("show")}
 </script>
 <script>
 const ov=$("#ov"),sheet=$("#sheet");
-function closeSheet(){ov.classList.remove("open")}
+
+/* Botão voltar do Android fecha a camada aberta, não o app */
+const kbStack=[];
+function kbPush(layer){if(kbStack[kbStack.length-1]===layer)return;kbStack.push(layer);history.pushState({kb:layer},"")}
+function kbClose(layer,fn){if(kbStack[kbStack.length-1]===layer){kbPending=fn;history.back()}else fn()}
+let kbPending=null;
+window.addEventListener("popstate",()=>{
+ const layer=kbStack.pop();
+ if(kbPending){const f=kbPending;kbPending=null;f();return}
+ if(layer==="img")$("#imgview").classList.remove("open");
+ else if(layer==="note")closeNoteNow();
+ else if(layer==="sheet")ov.classList.remove("open");
+});
+function closeNoteNow(){clearTimeout(saveTimer);saveNote();
+ $("#noteview").classList.remove("open");$("#noteview").classList.remove("full");
+ const back=noteBack;noteCard=null;noteBack=null;if(back)back()}
+function closeSheet(){kbClose("sheet",()=>ov.classList.remove("open"))}
 ov.addEventListener("click",e=>{if(e.target===ov)closeSheet()});
 const colLabel=v=>(state.columns.find(x=>x.id===v)||{}).title||v;
 const prioLabel=p=>({alta:"Alta",media:"Média",baixa:"Baixa"}[p]||"—");
@@ -731,7 +747,7 @@ function openDetails(id){
    <button class="btn gold small" id="d-edit">✎ Editar</button>
    <button class="btn danger small" id="d-del">Apagar cartão</button>
   </div>`;
- ov.classList.add("open");
+ ov.classList.add("open");kbPush("sheet");
  $("#d-note").onclick=()=>openNote(id,()=>openDetails(id));
  const dnd=$("#d-notedel");if(dnd)dnd.onclick=()=>deleteNoteOf(c,()=>openDetails(id));
  $("#d-edit").onclick=()=>openEditor(id);
@@ -778,7 +794,7 @@ function openEditor(id,col){
    <span class="hint" id="e-noteprev">${prev?esc(prev.slice(0,90)):"Toque no ícone para escrever a nota"}</span>
    ${prev?`<button class="noteicon" id="e-notedel" title="Apagar a nota (não o cartão)">🗑</button>`:""}</div>
   ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}`;
- ov.classList.add("open");
+ ov.classList.add("open");kbPush("sheet");
  setTimeout(()=>$("#e-title").focus(),60);
  const discardNew=()=>{if(isNew||!c.title){state.cards=state.cards.filter(x=>x.id!==c.id);persist();render()}};
  $("#e-cancel").onclick=()=>{discardNew();closeSheet()};
@@ -826,7 +842,7 @@ function openNote(id,back){
  setEditable(!has);
  $("#noteview").classList.remove("full");$("#fmtbar").classList.remove("open");$("#exportbar").classList.remove("open");
  $("#saved").textContent="";
- $("#noteview").classList.add("open");
+ $("#noteview").classList.add("open");kbPush("note");
  if(!has)setTimeout(()=>nc.focus(),80);
 }
 function setEditable(on){
@@ -943,8 +959,8 @@ function deleteNoteOf(c,refresh){
 /* Tocar na imagem da nota abre em tela cheia */
 nc.addEventListener("click",e=>{
  const img=e.target.closest("img");
- if(img){$("#imgview img").src=img.src;$("#imgview").classList.add("open")}});
-$("#imgview").onclick=()=>$("#imgview").classList.remove("open");
+ if(img){$("#imgview img").src=img.src;$("#imgview").classList.add("open");kbPush("img")}});
+$("#imgview").onclick=()=>kbClose("img",()=>$("#imgview").classList.remove("open"));
 /* Inserir imagem: comprime (máx. 1280px, JPEG) e entra no cursor */
 $("#nimg").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
@@ -971,7 +987,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v20.js"></script>
+<script src="./drive-sync-v21.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
