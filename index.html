@@ -848,10 +848,18 @@ $("#nfmt").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  $("#fmtbar").classList.toggle("open");$("#exportbar").classList.remove("open")};
 $("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open");$("#fmtbar").classList.remove("open")};
+/* Tocar nos botões da barra não pode roubar o foco da nota
+   (senão o teclado e a barra de edição recolhem a cada toque). */
+document.querySelectorAll("#notebar button,#fmtbar button").forEach(b=>{
+ b.addEventListener("pointerdown",e=>e.preventDefault());
+});
 $("#nundo").addEventListener("mousedown",e=>e.preventDefault());
 $("#nundo").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
- document.execCommand("undo");nc.focus();saveNote()};
+ const fmtOpen=$("#fmtbar").classList.contains("open");
+ document.execCommand("undo");
+ if(fmtOpen)$("#fmtbar").classList.add("open");
+ nc.focus({preventScroll:true});saveNote()};
 function fontSize(px){
  const sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed||!nc.contains(sel.anchorNode)){
