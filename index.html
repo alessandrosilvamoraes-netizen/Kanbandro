@@ -862,9 +862,7 @@ document.addEventListener("selectionchange",()=>{
  const s=getSelection();
  if(s.rangeCount&&!s.isCollapsed&&nc.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();
 });
-$("#nback").onclick=()=>{clearTimeout(saveTimer);saveNote();
- $("#noteview").classList.remove("open");noteCard=null;
- if(noteBack){const b=noteBack;noteBack=null;b()}};
+$("#nback").onclick=()=>kbClose("note",closeNoteNow);
 $("#nedit").onclick=()=>{
  if(noteEditable){clearTimeout(saveTimer);saveNote();setEditable(false);nc.blur()}
  else{setEditable(true);nc.focus()}};
@@ -987,7 +985,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v21.js"></script>
+<script src="./drive-sync-v22.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
