@@ -825,7 +825,7 @@ function setEditable(on){
  noteEditable=on;nc.contentEditable=on?"true":"false";
  $("#nedit").classList.toggle("on",on);
  $("#nedit").title=on?"Editando":"Editar nota";
- if(!on){linkify(nc);$("#fmtbar").classList.remove("open")}
+ if(!on){linkify(nc)}
 }
 function saveNote(){
  if(!noteCard)return;
@@ -836,7 +836,7 @@ nc.addEventListener("input",()=>{$("#saved").textContent="…";
  clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,500)});
 document.addEventListener("selectionchange",()=>{
  const s=getSelection();
- if(s.rangeCount&&nc.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();
+ if(s.rangeCount&&!s.isCollapsed&&nc.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();
 });
 $("#nback").onclick=()=>{clearTimeout(saveTimer);saveNote();
  $("#noteview").classList.remove("open");noteCard=null;
@@ -846,12 +846,12 @@ $("#nedit").onclick=()=>{
  else{setEditable(true);nc.focus()}};
 $("#nfmt").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
- $("#fmtbar").classList.toggle("open");$("#exportbar").classList.remove("open")};
-$("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open");$("#fmtbar").classList.remove("open")};
+ $("#fmtbar").classList.toggle("open")};
+$("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open")};
 /* Tocar nos botões da barra não pode roubar o foco da nota
    (senão o teclado e a barra de edição recolhem a cada toque). */
 document.querySelectorAll("#notebar button,#fmtbar button").forEach(b=>{
- b.addEventListener("pointerdown",e=>e.preventDefault());
+ b.addEventListener("mousedown",e=>e.preventDefault());
 });
 $("#nundo").addEventListener("mousedown",e=>e.preventDefault());
 $("#nundo").onclick=()=>{
@@ -905,9 +905,9 @@ $("#nerase").onclick=()=>{
  const s=getSelection();
  if(!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode)){
   toast("Selecione o texto formatado e toque na borracha.");return}
- const text=s.toString(),r=s.getRangeAt(0);
- r.deleteContents();r.insertNode(document.createTextNode(text));
- s.collapseToEnd();saveNote();toast("Formatação limpa ✓")};
+ document.execCommand("removeFormat");
+ document.execCommand("unlink");
+ saveNote();toast("Formatação limpa ✓")};
 $("#ndel").onclick=()=>{
  if(!strip(nc.innerHTML)&&!/<img/i.test(nc.innerHTML)){toast("A nota já está em branco.");return}
  if(!confirm("Apagar todo o texto desta nota?"))return;
