@@ -29,6 +29,10 @@ let driveWasConnected = localStorage.getItem("kb-drive-connected") === "1";
 let renewTimer = null;
 let driveFileId = localStorage.getItem("kb-drive-file-id") || "";
 let baseUpdatedAt = +localStorage.getItem("kb-drive-base") || 0; // último carimbo sincronizado (ancestral comum)
+if (!driveWasConnected && driveFileId) { // já conectou em versão anterior
+  driveWasConnected = true;
+  localStorage.setItem("kb-drive-connected", "1");
+}
 let driveTimer = null, driveBusy = false, driveDirty = false;
 let deferredInstall = null;
 
@@ -340,4 +344,15 @@ if (driveConfigured() && driveConnected()) {
       clearInterval(waitGis); driveConnect(true);
     } else if (++tries > 25) { clearInterval(waitGis); initialSyncStatus(); }
   }, 200);
+}
+
+/* O navegador pode bloquear a reconexão automática sem toque do usuário.
+   Nesse caso, o primeiro toque na tela (qualquer lugar) reconecta sozinho,
+   sem precisar abrir a tela de sincronização. Só uma tentativa por abertura. */
+if (driveConfigured() && driveWasConnected && !driveConnected()) {
+  const retryOnTap = () => {
+    document.removeEventListener("pointerdown", retryOnTap, true);
+    if (!driveConnected() && navigator.onLine) driveConnect(true);
+  };
+  document.addEventListener("pointerdown", retryOnTap, true);
 }
