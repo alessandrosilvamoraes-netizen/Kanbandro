@@ -860,7 +860,15 @@ $("#nundo").onclick=()=>{
  document.execCommand("undo");
  if(fmtOpen)$("#fmtbar").classList.add("open");
  nc.focus({preventScroll:true});saveNote()};
+function restoreSelection(){
+ const s=getSelection();
+ if((!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode))&&savedRange&&!savedRange.collapsed){
+  nc.focus({preventScroll:true});
+  s.removeAllRanges();s.addRange(savedRange.cloneRange());
+ }
+}
 function fontSize(px){
+ restoreSelection();
  const sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed||!nc.contains(sel.anchorNode)){
   toast("Selecione o trecho para aumentar a letra.");return}
@@ -878,6 +886,7 @@ document.querySelectorAll("#fmtbar [data-cmd]").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
  b.onclick=()=>{document.execCommand(b.dataset.cmd);nc.focus();saveNote()}});
 function highlight(color){
+ restoreSelection();
  const s=getSelection();
  if(!s.rangeCount||s.isCollapsed){toast("Selecione o trecho para destacar.");return}
  document.execCommand("styleWithCSS",false,true);document.execCommand("hiliteColor",false,color);saveNote();
@@ -892,6 +901,7 @@ $("#ncheck").onclick=()=>{
  nc.focus();saveNote()};
 $("#nerase").addEventListener("mousedown",e=>e.preventDefault());
 $("#nerase").onclick=()=>{
+ restoreSelection();
  const s=getSelection();
  if(!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode)){
   toast("Selecione o texto formatado e toque na borracha.");return}
