@@ -939,6 +939,12 @@ function deleteNoteOf(c,refresh){
  const bak=c.note;c.note="";persist();render();if(refresh)refresh();
  toast("Nota apagada.",()=>{c.note=bak;persist();render();if(refresh)refresh()})}
 
+
+/* Tocar na imagem da nota abre em tela cheia */
+nc.addEventListener("click",e=>{
+ const img=e.target.closest("img");
+ if(img){$("#imgview img").src=img.src;$("#imgview").classList.add("open")}});
+$("#imgview").onclick=()=>$("#imgview").classList.remove("open");
 /* Inserir imagem: comprime (máx. 1280px, JPEG) e entra no cursor */
 $("#nimg").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
@@ -965,7 +971,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v19.js"></script>
+<script src="./drive-sync-v20.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
