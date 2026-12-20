@@ -851,11 +851,12 @@ $("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open")};
 /* Tocar nos botões da barra não pode roubar o foco da nota
    (senão o teclado e a barra de edição recolhem a cada toque). */
 document.querySelectorAll("#fmtbar button,#nundo,#nfmt").forEach(b=>{
+ b.tabIndex=-1;
  let suppressUntil=0;
  b.addEventListener("pointerdown",e=>e.preventDefault());
  b.addEventListener("pointerup",e=>{
    if(e.pointerType==="mouse")return;
-   e.preventDefault();suppressUntil=Date.now()+700;b.click();
+   e.preventDefault();suppressUntil=Date.now()+700;b.click();if(noteEditable)nc.focus({preventScroll:true});
  });
  b.addEventListener("click",e=>{
    if(e.isTrusted&&Date.now()<suppressUntil){e.stopImmediatePropagation();e.preventDefault()}
@@ -1047,7 +1048,16 @@ load();render();
 </script>
 <script src="./drive-sync.js"></script>
 <script>
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ let reloaded=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+   if(reloaded||sessionStorage.getItem("kb-sw-reloaded"))return;
+   reloaded=true;sessionStorage.setItem("kb-sw-reloaded","1");location.reload();
+ });
+ window.addEventListener("load",()=>{
+   navigator.serviceWorker.register("./sw.js")
+     .then(r=>r.update()).catch(()=>{});
+ });
+}
 </script>
 </body></html>
