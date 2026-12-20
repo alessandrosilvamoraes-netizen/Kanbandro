@@ -201,7 +201,6 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
   <button class="nbtn" id="nfull" title="Ler em tela cheia">⛶</button>
   <button class="nbtn" id="nedit" title="Editar nota">✎</button>
   <button class="nbtn circled" id="nexport" title="Exportar">⤓</button>
-  <button class="nbtn" id="ndel" title="Apagar nota">🗑</button>
  </div>
  <div id="fmtbar">
   <button class="nbtn" data-cmd="bold" title="Negrito"><b>B</b></button>
@@ -719,7 +718,8 @@ function openDetails(id){
   ${prev?`<div class="noteprev">${esc(prev.slice(0,600))}${prev.length>600?"…":""}</div>`:`<p class="hint">Sem nota.</p>`}
   <div class="noteline"><b>Nota</b>
    <button class="noteicon" id="d-note" title="Abrir nota">🗒</button>
-   <span class="hint">${prev?"Toque para ler a nota inteira":"Toque para escrever"}</span></div>
+   <span class="hint">${prev?"Toque para ler a nota inteira":"Toque para escrever"}</span>
+   ${prev?`<button class="noteicon" id="d-notedel" title="Apagar a nota (não o cartão)">🗑</button>`:""}</div>
   <div class="meta">
    Coluna: <b>${colLabel(c.col)}</b><br>
    Lembrete: <b>${c.due?"🔔 "+esc(dueLabel(c)):"—"}</b><br>
@@ -733,6 +733,7 @@ function openDetails(id){
   </div>`;
  ov.classList.add("open");
  $("#d-note").onclick=()=>openNote(id,()=>openDetails(id));
+ const dnd=$("#d-notedel");if(dnd)dnd.onclick=()=>deleteNoteOf(c,()=>openDetails(id));
  $("#d-edit").onclick=()=>openEditor(id);
  $("#d-del").onclick=()=>{
   if(!confirm("Apagar este cartão?"))return;
@@ -774,13 +775,15 @@ function openEditor(id,col){
   <input class="t" id="e-title" value="${esc(c.title)}" placeholder="${isNote?"Título da anotação":"O que precisa ser feito?"}">
   <div class="noteline"><b>Nota</b>
    <button class="noteicon" id="e-note" title="Abrir nota em tela cheia">🗒</button>
-   <span class="hint" id="e-noteprev">${prev?esc(prev.slice(0,90)):"Toque no ícone para escrever a nota"}</span></div>
+   <span class="hint" id="e-noteprev">${prev?esc(prev.slice(0,90)):"Toque no ícone para escrever a nota"}</span>
+   ${prev?`<button class="noteicon" id="e-notedel" title="Apagar a nota (não o cartão)">🗑</button>`:""}</div>
   ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}`;
  ov.classList.add("open");
  setTimeout(()=>$("#e-title").focus(),60);
  const discardNew=()=>{if(isNew||!c.title){state.cards=state.cards.filter(x=>x.id!==c.id);persist();render()}};
  $("#e-cancel").onclick=()=>{discardNew();closeSheet()};
  $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;openNote(c.id,()=>openEditor(c.id))};
+ const end=$("#e-notedel");if(end)end.onclick=()=>deleteNoteOf(c,()=>openEditor(c.id));
  $("#e-save").onclick=()=>{
   const title=$("#e-title").value.trim();
   if(!title){toast("Dê um título ao cartão.");$("#e-title").focus();return}
@@ -930,125 +933,11 @@ $("#nerase").onclick=()=>{
  document.execCommand("removeFormat");
  document.execCommand("unlink");
  saveNote();toast("Formatação limpa ✓")};
-$("#ndel").onclick=()=>{
- if(!strip(nc.innerHTML)&&!/<img/i.test(nc.innerHTML)){toast("A nota já está em branco.");return}
- if(!confirm("Apagar todo o texto desta nota?"))return;
- const bak=nc.innerHTML;nc.innerHTML="";saveNote();setEditable(true);nc.focus();
- toast("Nota apagada.",()=>{nc.innerHTML=bak;saveNote()})};
-nc.addEventListener("click",e=>{
- const img=e.target.closest("img");
- if(img){$("#imgview img").src=img.src;$("#imgview").classList.add("open")}
-});
-$("#imgview").onclick=()=>$("#imgview").classList.remove("open");
-/* imagens: comprimidas (máx. 1280px, JPEG) e guardadas como data URL
-   na nota; na tela aparece o thumbnail, toque abre em tela cheia    */
-function insertImageFile(file){
- if(!file||!file.type.startsWith("image/"))return;
- const url=URL.createObjectURL(file),img=new Image();
- img.onload=()=>{
-  URL.revokeObjectURL(url);
-  const max=1280,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
-  const cv=document.createElement("canvas");
-  cv.width=Math.max(1,Math.round(img.naturalWidth*sc));
-  cv.height=Math.max(1,Math.round(img.naturalHeight*sc));
-  const ctx=cv.getContext("2d");
-  ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.drawImage(img,0,0,cv.width,cv.height);
-  const data=cv.toDataURL("image/jpeg",0.82);
-  if(!noteEditable)setEditable(true);
-  nc.focus();
-  const sel=getSelection();
-  if(savedRange){sel.removeAllRanges();sel.addRange(savedRange)}
-  document.execCommand("insertHTML",false,
-   `<img src="${data}" alt="imagem">&nbsp;`);
-  saveNote();toast("Imagem inserida ✓");
- };
- img.onerror=()=>{URL.revokeObjectURL(url);toast("Não consegui ler essa imagem.")};
- img.src=url;
-}
-$("#nimg").onclick=()=>$("#imgfile").click();
-$("#imgfile").onchange=e=>{insertImageFile(e.target.files[0]);e.target.value=""};
-nc.addEventListener("paste",e=>{
- /* Excel/OneNote copiam a tabela E uma imagem dela: se houver tabela
-    no HTML da área de transferência, cola a tabela editável.       */
- const html=e.clipboardData?.getData("text/html")||"";
- if(/<table[\s>]/i.test(html))return; // colagem padrão: células editáveis
- const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith("image/"));
- if(f){e.preventDefault();insertImageFile(f)}});
-nc.addEventListener("dragover",e=>e.preventDefault());
-nc.addEventListener("drop",e=>{
- const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith("image/"));
- if(f){e.preventDefault();insertImageFile(f)}});
-</script>
-<script>
-function download(name,blob){
- const a=document.createElement("a");a.href=URL.createObjectURL(blob);
- a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-}
-const fileBase=()=>((noteCard?.title||"nota").replace(/[\\/:*?"<>|]/g,"").trim()||"nota");
-function noteText(){
- const d=document.createElement("div");d.innerHTML=nc.innerHTML;
- d.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
- d.querySelectorAll("td,th").forEach(b=>b.append("\t"));
- d.querySelectorAll("div,p,li,tr").forEach(b=>b.append("\n"));
- d.querySelectorAll("img").forEach(i=>i.replaceWith("[imagem]"));
- return d.textContent.replace(/\n{3,}/g,"\n\n").trim();
-}
-$("#exp-txt").onclick=()=>{
- download(fileBase()+".txt",new Blob([(noteCard.title||"Nota")+"\n\n"+noteText()],{type:"text/plain;charset=utf-8"}));
- toast("TXT exportado ✓")};
-function rtfEsc(s){return[...s].map(ch=>{
- const n=ch.codePointAt(0);
- if(ch==="\\"||ch==="{"||ch==="}")return"\\"+ch;
- return n<128?ch:"\\u"+(n>32767?n-65536:n)+"?"}).join("")}
-function nodeRtf(node){
- let out="";
- node.childNodes.forEach(n=>{
-  if(n.nodeType===3){out+=rtfEsc(n.textContent);return}
-  if(n.nodeType!==1)return;
-  const tag=n.tagName.toLowerCase(),inner=nodeRtf(n);
-  const st=(n.getAttribute&&n.getAttribute("style"))||"";
-  let pre="",post="";
-  if(tag==="b"||tag==="strong"||/font-weight:\s*(bold|[6-9]00)/.test(st)){pre+="\\b ";post="\\b0 "+post}
-  if(tag==="i"||tag==="em"){pre+="\\i ";post="\\i0 "+post}
-  if(tag==="u"){pre+="\\ul ";post="\\ulnone "+post}
-  if(tag==="s"||tag==="strike"||tag==="del"){pre+="\\strike ";post="\\strike0 "+post}
-  if(/background[^;]*(255,\s*245|#fff59d|yellow)/i.test(st)){pre+="\\highlight7 ";post="\\highlight0 "+post}
-  if(/background[^;]*(187,\s*222|#bbdefb)/i.test(st)){pre+="\\highlight3 ";post="\\highlight0 "+post}
-  if(tag==="br"){out+="\\line ";return}
-  if(tag==="img"){
-   const m=(n.src||"").match(/^data:image\/(jpeg|png);base64,(.+)$/);
-   if(m){const bin=atob(m[2]);let hex="";
-    for(let i=0;i<bin.length;i++)hex+=bin.charCodeAt(i).toString(16).padStart(2,"0");
-    const w=n.naturalWidth||416,h=n.naturalHeight||312,sc=Math.min(1,416/Math.max(w,h));
-    out+=`{\\pict\\${m[1]==="png"?"pngblip":"jpegblip"}\\picwgoal${Math.round(w*sc)*15}\\pichgoal${Math.round(h*sc)*15} ${hex}}\\par `}
-   else out+="[imagem] ";
-   return}
-  if(tag==="td"||tag==="th"){out+=pre+inner+post+"\\tab ";return}
-  if(tag==="tr"){out+="\\par "+pre+inner+post;return}
-  if(tag==="input"&&n.type==="checkbox"){out+=(n.checked?"[x] ":"[ ] ");return}
-  if(tag==="li"){out+="\\par \\bullet  "+pre+inner+post;return}
-  if(tag==="div"||tag==="p"){out+="\\par "+pre+inner+post;return}
-  if(tag==="a"){out+=`{\\field{\\*\\fldinst HYPERLINK "${n.href}"}{\\fldrslt \\ul ${inner}}}`;return}
-  out+=pre+inner+post;
- });
- return out;
-}
-$("#exp-rtf").onclick=()=>{
- const rtf=`{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0 Calibri;}}{\\colortbl;\\red0\\green0\\blue0;\\red0\\green0\\blue255;\\red187\\green222\\blue251;\\red0\\green0\\blue0;\\red0\\green0\\blue0;\\red0\\green0\\blue0;\\red255\\green245\\blue157;}\\f0\\fs24 {\\b\\fs32 ${rtfEsc(noteCard.title||"Nota")}}\\par ${nodeRtf(nc)}}`;
- download(fileBase()+".rtf",new Blob([rtf],{type:"application/rtf"}));
- toast("RTF exportado ✓")};
-$("#exp-pdf").onclick=()=>{
- $("#printarea").innerHTML=`<h1>${esc(noteCard.title||"Nota")}</h1>`+nc.innerHTML;
- toast("Na janela de impressão, escolha “Salvar como PDF”.");
- setTimeout(()=>window.print(),350)};
-</script>
-<script>
-/* ===== Topo e início ===== */
-$("#btnsearch").onclick=()=>{
- const bar=$("#searchbar"),open=bar.classList.toggle("open");
- if(open)$("#search").focus();
- else{query="";$("#search").value="";render()}};
+function deleteNoteOf(c,refresh){
+ if(!strip(c.note)&&!/<img/i.test(c.note||"")){toast("A nota já está em branco.");return}
+ if(!confirm("Apagar todo o texto desta nota? O cartão continua."))return;
+ const bak=c.note;c.note="";persist();render();if(refresh)refresh();
+ toast("Nota apagada.",()=>{c.note=bak;persist();render();if(refresh)refresh()})}
 $("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});
 $("#btnnew").onclick=()=>openEditor(null,activeCol);
 $("#btnnewcol").onclick=createColumn;
@@ -1058,7 +947,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v16.js"></script>
+<script src="./drive-sync-v17.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
