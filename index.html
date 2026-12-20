@@ -848,6 +848,10 @@ $("#nfmt").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  $("#fmtbar").classList.toggle("open")};
 $("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open")};
+
+/* Mantém a tela da nota dentro da área visível acima do teclado */
+(function(){const nv=$("#noteview");function fit(){if(!window.visualViewport)return;const vv=visualViewport;nv.style.height=vv.height+"px";nv.style.transform="translateY("+vv.offsetTop+"px)"}
+if(window.visualViewport){visualViewport.addEventListener("resize",fit);visualViewport.addEventListener("scroll",fit)}fit()})();
 /* Tocar nos botões da barra não pode roubar o foco da nota
    (senão o teclado e a barra de edição recolhem a cada toque). */
 document.querySelectorAll("#fmtbar button,#nundo,#nfmt").forEach(b=>{
@@ -1046,7 +1050,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v14.js"></script>
+<script src="./drive-sync-v15.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
