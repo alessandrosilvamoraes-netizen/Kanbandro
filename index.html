@@ -856,7 +856,7 @@ document.querySelectorAll("#fmtbar button,#nundo,#nfmt").forEach(b=>{
  b.addEventListener("pointerdown",e=>e.preventDefault());
  b.addEventListener("pointerup",e=>{
    if(e.pointerType==="mouse")return;
-   e.preventDefault();suppressUntil=Date.now()+700;b.click();if(noteEditable)nc.focus({preventScroll:true});
+   e.preventDefault();suppressUntil=Date.now()+700;b.click();
  });
  b.addEventListener("click",e=>{
    if(e.isTrusted&&Date.now()<suppressUntil){e.stopImmediatePropagation();e.preventDefault()}
@@ -869,7 +869,7 @@ $("#nundo").onclick=()=>{
  const fmtOpen=$("#fmtbar").classList.contains("open");
  document.execCommand("undo");
  if(fmtOpen)$("#fmtbar").classList.add("open");
- nc.focus({preventScroll:true});saveNote()};
+ saveNote()};
 function restoreSelection(){
  const s=getSelection();
  if((!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode))&&savedRange&&!savedRange.collapsed){
@@ -894,7 +894,7 @@ $("#nfont1").onclick=()=>fontSize(21);
 $("#nfont2").onclick=()=>fontSize(26);
 document.querySelectorAll("#fmtbar [data-cmd]").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
- b.onclick=()=>{document.execCommand(b.dataset.cmd);nc.focus();saveNote()}});
+ b.onclick=()=>{document.execCommand(b.dataset.cmd);saveNote()}});
 function highlight(color){
  restoreSelection();
  const s=getSelection();
@@ -908,7 +908,7 @@ $("#hlb").onclick=()=>highlight("#bbdefb");
 $("#ncheck").addEventListener("mousedown",e=>e.preventDefault());
 $("#ncheck").onclick=()=>{
  document.execCommand("insertHTML",false,'<div><input type="checkbox"> </div>');
- nc.focus();saveNote()};
+ saveNote()};
 $("#nerase").addEventListener("mousedown",e=>e.preventDefault());
 $("#nerase").onclick=()=>{
  restoreSelection();
@@ -1046,7 +1046,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v12.js"></script>
+<script src="./drive-sync-v13.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
