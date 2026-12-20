@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Kanbandro</title>
 <meta name="description" content="Kanbandro — seu quadro Kanban pessoal, instalável e com sincronização opcional pelo Google Drive.">
 <meta name="theme-color" content="#083a66">
@@ -153,7 +153,7 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
 #toast.show{transform:translateX(-50%)}
 #toast button{color:var(--gold);font-weight:800}
 /* Nota tela cheia */
-#noteview{position:fixed;inset:0;background:#fff;z-index:70;display:none;flex-direction:column}
+#noteview{position:fixed;inset:0;height:100dvh;background:#fff;z-index:70;display:none;flex-direction:column}
 #noteview.open{display:flex}
 #notebar{flex:none;display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
 #notebar .sp{flex:1}
@@ -1046,7 +1046,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v13.js"></script>
+<script src="./drive-sync-v14.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
