@@ -938,6 +938,24 @@ function deleteNoteOf(c,refresh){
  if(!confirm("Apagar todo o texto desta nota? O cartão continua."))return;
  const bak=c.note;c.note="";persist();render();if(refresh)refresh();
  toast("Nota apagada.",()=>{c.note=bak;persist();render();if(refresh)refresh()})}
+
+/* Inserir imagem: comprime (máx. 1280px, JPEG) e entra no cursor */
+$("#nimg").onclick=()=>{
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
+ $("#imgfile").click()};
+$("#imgfile").addEventListener("change",e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{URL.revokeObjectURL(url);
+  const sc=Math.min(1,1280/Math.max(im.width,im.height));
+  const cv=document.createElement("canvas");cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
+  cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+  const src=cv.toDataURL("image/jpeg",0.82);
+  nc.focus({preventScroll:true});
+  document.execCommand("insertHTML",false,'<img src="'+src+'" alt="">');
+  saveNote();toast("Imagem inserida ✓")};
+ im.onerror=()=>{URL.revokeObjectURL(url);toast("Não consegui ler essa imagem.")};
+ im.src=url});
 $("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});
 $("#btnnew").onclick=()=>openEditor(null,activeCol);
 $("#btnnewcol").onclick=createColumn;
@@ -947,7 +965,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v18.js"></script>
+<script src="./drive-sync-v19.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
