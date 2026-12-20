@@ -137,6 +137,9 @@ body.dragging *{cursor:grabbing!important}
 .btn.gold{background:var(--gold);color:#233}.btn.ghost{background:#eef2f6;color:var(--navy)}
 .btn.danger{background:#fde8e8;color:#b71c1c}.btn.small{padding:8px 14px;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.edithead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edithead h2{margin:0 auto 0 0}
+.edithead .btn{padding:9px 14px;font-size:14px}
 label.f{display:block;margin:14px 0 5px;font-weight:700;font-size:14px;color:#435363}
 input.t,select.t{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -186,6 +189,7 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
  <div id="notebar">
   <button class="nbtn circled" id="nback" title="Voltar">←</button>
   <button class="nbtn" id="nfmt" title="Formatação de texto">A</button>
+  <button class="nbtn" id="nundo" title="Desfazer">↩</button>
   <div class="sp"></div>
   <button class="nbtn" id="nimg" title="Inserir imagem">🖼</button>
   <div class="sp"></div>
@@ -203,6 +207,8 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
   <button class="nbtn hl-b" id="hlb" title="Destaque azul">A</button>
   <button class="nbtn" data-cmd="insertUnorderedList" title="Lista com marcadores">☰</button>
   <button class="nbtn" id="ncheck" title="Caixa de seleção">☑</button>
+  <button class="nbtn" id="nfont1" title="Letra maior" style="font-size:21px">A</button>
+  <button class="nbtn" id="nfont2" title="Letra bem maior" style="font-size:26px">A</button>
   <button class="nbtn" id="nerase" title="Limpar formatação do trecho selecionado">⌫</button>
  </div>
  <div id="exportbar"><b>Exportar:</b>
@@ -753,23 +759,21 @@ function openEditor(id,col){
   </div>
   <p class="hint">🔔 O lembrete aparece como etiqueta no cartão (sem alarme sonoro). Sem hora, fica às 09:00.</p>`;
  const prev=strip(c.note);
- sheet.innerHTML=`<button class="x" id="e-x">✕</button>
-  <h2>${isNew?(isNote?"Nova anotação":"Novo cartão"):"Editar cartão"}</h2>
+ sheet.innerHTML=`<div class="edithead">
+  <h2>${isNew?(isNote?"Nova anotação":"Novo cartão"):"Editar"}</h2>
+  <button class="btn gold" id="e-save">Salvar</button>
+  <button class="btn ghost" id="e-cancel">Cancelar</button>
+  ${isNew?"":`<button class="btn danger" id="e-del">Apagar</button>`}
+ </div>
   <label class="f">Título</label>
   <input class="t" id="e-title" value="${esc(c.title)}" placeholder="${isNote?"Título da anotação":"O que precisa ser feito?"}">
   <div class="noteline"><b>Nota</b>
    <button class="noteicon" id="e-note" title="Abrir nota em tela cheia">🗒</button>
    <span class="hint" id="e-noteprev">${prev?esc(prev.slice(0,90)):"Toque no ícone para escrever a nota"}</span></div>
-  ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}
-  <div class="row">
-   <button class="btn gold" id="e-save">Salvar</button>
-   <button class="btn ghost" id="e-cancel">Cancelar</button>
-   ${isNew?"":`<button class="btn danger" id="e-del">Apagar</button>`}
-  </div>`;
+  ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}`;
  ov.classList.add("open");
  setTimeout(()=>$("#e-title").focus(),60);
  const discardNew=()=>{if(isNew||!c.title){state.cards=state.cards.filter(x=>x.id!==c.id);persist();render()}};
- $("#e-x").onclick=()=>{discardNew();closeSheet()};
  $("#e-cancel").onclick=()=>{discardNew();closeSheet()};
  $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;openNote(c.id,()=>openEditor(c.id))};
  $("#e-save").onclick=()=>{
@@ -844,6 +848,24 @@ $("#nfmt").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  $("#fmtbar").classList.toggle("open");$("#exportbar").classList.remove("open")};
 $("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open");$("#fmtbar").classList.remove("open")};
+$("#nundo").addEventListener("mousedown",e=>e.preventDefault());
+$("#nundo").onclick=()=>{
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
+ document.execCommand("undo");nc.focus();saveNote()};
+function fontSize(px){
+ const sel=getSelection();
+ if(!sel.rangeCount||sel.isCollapsed||!nc.contains(sel.anchorNode)){
+  toast("Selecione o trecho para aumentar a letra.");return}
+ const r=sel.getRangeAt(0),span=document.createElement("span");
+ span.style.fontSize=px+"px";
+ try{r.surroundContents(span)}catch(e){span.appendChild(r.extractContents());r.insertNode(span)}
+ sel.removeAllRanges();const nr=document.createRange();
+ nr.selectNodeContents(span);sel.addRange(nr);saveNote();
+}
+$("#nfont1").addEventListener("mousedown",e=>e.preventDefault());
+$("#nfont2").addEventListener("mousedown",e=>e.preventDefault());
+$("#nfont1").onclick=()=>fontSize(21);
+$("#nfont2").onclick=()=>fontSize(26);
 document.querySelectorAll("#fmtbar [data-cmd]").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
  b.onclick=()=>{document.execCommand(b.dataset.cmd);nc.focus();saveNote()}});
