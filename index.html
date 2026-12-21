@@ -337,7 +337,7 @@ function render(){
      ${fixed?`<span class="colname fixed" title="Coluna fixa: sempre por último">${esc(col.title)}</span>`
        :`<span class="colname" data-rename="${esc(col.id)}" title="Clique para renomear a coluna">${esc(col.title)}</span>`}
      <span class="count">${list.length}</span><span class="sp"></span>
-     <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>
+     <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
     </div>
     <div class="cards" data-cards="${esc(col.id)}">${list.length?list.map(cardHtml).join(""):`<div class="empty">Nada aqui${searching?" para essa busca":""}.<br>Arraste um cartão para cá.</div>`}</div></div>`;
  }).join("");
@@ -390,6 +390,7 @@ function bindBoard(){
   el.addEventListener("contextmenu",e=>{e.preventDefault();openColumnOptions(el.dataset.rename)});
  });
  document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openEditor(null,b.dataset.new));
+ document.querySelectorAll("[data-colopts]").forEach(b=>b.onclick=e=>{e.stopPropagation();openColumnOptions(b.dataset.colopts)});
  document.querySelectorAll("[data-rename]").forEach(el=>
   el.onclick=()=>startRename(el.dataset.rename,el));
  document.querySelectorAll("[data-colhandle]").forEach(el=>
@@ -837,7 +838,7 @@ function linkify(el){
 function openNote(id,back){
  noteCard=byId(id);if(!noteCard)return;noteBack=back||null;
  $("#notetitle").textContent=noteCard.title||"Nota";
- nc.innerHTML=noteCard.note||"";
+ nc.innerHTML=noteCard.note||"";noteUndoStack=[];
  const has=strip(noteCard.note)||/<img/i.test(noteCard.note||"");
  setEditable(!has);
  $("#noteview").classList.remove("full");$("#fmtbar").classList.remove("open");$("#exportbar").classList.remove("open");
@@ -893,10 +894,12 @@ document.querySelectorAll("#fmtbar button,#nundo,#nfmt").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
 });
 $("#nundo").addEventListener("mousedown",e=>e.preventDefault());
+let noteUndoStack=[];
+function pushNoteUndo(){noteUndoStack.push(nc.innerHTML);if(noteUndoStack.length>50)noteUndoStack.shift()}
 $("#nundo").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  const fmtOpen=$("#fmtbar").classList.contains("open");
- document.execCommand("undo");
+ if(noteUndoStack.length){nc.innerHTML=noteUndoStack.pop()}else document.execCommand("undo");
  if(fmtOpen)$("#fmtbar").classList.add("open");
  saveNote()};
 function restoreSelection(){
@@ -911,6 +914,7 @@ function fontSize(px){
  const sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed||!nc.contains(sel.anchorNode)){
   toast("Selecione o trecho para aumentar a letra.");return}
+ pushNoteUndo();
  const r=sel.getRangeAt(0),span=document.createElement("span");
  span.style.fontSize=px+"px";
  try{r.surroundContents(span)}catch(e){span.appendChild(r.extractContents());r.insertNode(span)}
@@ -990,7 +994,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
 load();render();
 </script>
-<script src="./drive-sync-v24.js"></script>
+<script src="./drive-sync-v25.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
