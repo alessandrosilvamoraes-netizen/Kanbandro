@@ -85,8 +85,8 @@ body.dragging *{cursor:grabbing!important}
 .empty{background:#fff;border:2px dashed var(--line);border-radius:18px;padding:34px 18px;text-align:center;color:var(--mut)}
 @media(min-width:900px){
  .tabs{display:none}
- .board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:14px}
- .column{flex:1 0 309px;max-width:559px;min-width:0}
+ .board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:14px;scrollbar-width:thin}
+ .column{flex:0 0 340px;width:340px;min-width:340px;max-width:340px}
  .column.dragsrc{opacity:.32}
  .colhead{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;font-weight:800;font-size:17px}
  .colhandle{color:#aebccb;cursor:grab;touch-action:none;padding:5px 2px;font-size:16px;line-height:1}
@@ -216,8 +216,8 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
   <button class="nbtn" data-cmd="italic" title="Itálico"><i>I</i></button>
   <button class="nbtn" data-cmd="underline" title="Sublinhado"><u>U</u></button>
   <button class="nbtn" data-cmd="strikeThrough" title="Tachado"><s>S</s></button>
-  <button class="nbtn" id="nfont1" title="Letra maior" style="font-size:21px">A</button>
-  <button class="nbtn" id="nfont2" title="Letra bem maior" style="font-size:26px">A</button>
+  <button class="nbtn" id="nfontplus" title="Aumentar a letra do trecho selecionado" style="font-size:19px;font-weight:700">A+</button>
+  <button class="nbtn" id="nfontminus" title="Diminuir a letra do trecho selecionado" style="font-size:19px;font-weight:700">A−</button>
   <button class="nbtn hl-y" id="hly" title="Destaque amarelo">A</button>
   <button class="nbtn hl-b" id="hlb" title="Destaque azul">A</button>
   <button class="nbtn" data-cmd="insertUnorderedList" title="Lista com marcadores">☰</button>
@@ -886,6 +886,11 @@ function saveNote(){
 }
 nc.addEventListener("input",()=>{$("#saved").textContent="…";
  clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,500)});
+document.addEventListener("keydown",e=>{
+ if(noteEditable&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&String(e.key).toLowerCase()==="z"&&typeof noteUndoStack!=="undefined"&&noteUndoStack.length){
+  e.preventDefault();$("#nundo").click();
+ }
+});
 document.addEventListener("selectionchange",()=>{
  const s=getSelection();
  if(s.rangeCount&&!s.isCollapsed&&nc.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();
@@ -936,22 +941,57 @@ function restoreSelection(){
   s.removeAllRanges();s.addRange(savedRange.cloneRange());
  }
 }
-function fontSize(px){
+/* A+ / A−: aumenta/diminui a letra em passos de 2px (12px a 40px).
+   Com trecho selecionado, vale só para ele; sem seleção, vale para a nota
+   inteira. O tamanho atual é lido do trecho/bloco (padrão da nota: 17.5px).
+   Cada toque guarda um retrato na pilha manual, então o ↩ (e Ctrl+Z)
+   desfaz passo a passo. */
+function currentFontPx(node){
+ let el=node&&node.nodeType===1?node:(node?node.parentElement:null);
+ while(el&&el!==nc){
+  if(el.style&&el.style.fontSize)return parseFloat(el.style.fontSize)||17.5;
+  el=el.parentElement;
+ }
+ return 17.5;
+}
+function stepFontSize(delta){
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  restoreSelection();
  const sel=getSelection();
- if(!sel.rangeCount||sel.isCollapsed||!nc.contains(sel.anchorNode)){
-  toast("Selecione o trecho para aumentar a letra.");return}
+ const hasSel=sel.rangeCount&&!sel.isCollapsed&&nc.contains(sel.anchorNode);
+ const base=hasSel?currentFontPx(sel.anchorNode):currentFontPx(nc.firstChild);
+ const px=Math.min(40,Math.max(12,Math.round(base)+delta));
+ if(px===Math.round(base)){toast(delta>0?"Letra já está no tamanho máximo.":"Letra já está no tamanho mínimo.");return}
  pushNoteUndo();
- const r=sel.getRangeAt(0),span=document.createElement("span");
- span.style.fontSize=px+"px";
- try{r.surroundContents(span)}catch(e){span.appendChild(r.extractContents());r.insertNode(span)}
- sel.removeAllRanges();const nr=document.createRange();
- nr.selectNodeContents(span);sel.addRange(nr);saveNote();
+ if(hasSel){
+  const r=sel.getRangeAt(0);
+  /* seleção cobre exatamente um span de tamanho: só atualiza, sem aninhar */
+  const only=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:null;
+  if(only&&only.tagName==="SPAN"&&only.style.fontSize&&r.toString()===only.textContent){
+   only.style.fontSize=px+"px";saveNote();return;
+  }
+  const span=document.createElement("span");
+  span.style.fontSize=px+"px";
+  try{r.surroundContents(span)}catch(e){span.appendChild(r.extractContents());r.insertNode(span)}
+  sel.removeAllRanges();const nr=document.createRange();
+  nr.selectNodeContents(span);sel.addRange(nr);
+ }else{
+  /* sem seleção: nota inteira — um span único em volta de tudo,
+     reaproveitado nos próximos toques para não aninhar spans */
+  let wrap=nc.children.length===1&&nc.firstElementChild.tagName==="SPAN"&&nc.firstElementChild.dataset.kbFontWrap?nc.firstElementChild:null;
+  if(!wrap){
+   wrap=document.createElement("span");wrap.dataset.kbFontWrap="1";wrap.style.display="block";
+   while(nc.firstChild)wrap.appendChild(nc.firstChild);
+   nc.appendChild(wrap);
+  }
+  wrap.style.fontSize=px+"px";
+ }
+ saveNote();
 }
-$("#nfont1").addEventListener("mousedown",e=>e.preventDefault());
-$("#nfont2").addEventListener("mousedown",e=>e.preventDefault());
-$("#nfont1").onclick=()=>fontSize(21);
-$("#nfont2").onclick=()=>fontSize(26);
+$("#nfontplus").addEventListener("mousedown",e=>e.preventDefault());
+$("#nfontminus").addEventListener("mousedown",e=>e.preventDefault());
+$("#nfontplus").onclick=()=>stepFontSize(2);
+$("#nfontminus").onclick=()=>stepFontSize(-2);
 document.querySelectorAll("#fmtbar [data-cmd]").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
  b.onclick=()=>{document.execCommand(b.dataset.cmd);saveNote()}});
@@ -1139,7 +1179,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v26.js"></script>
+<script src="./drive-sync-v27.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
