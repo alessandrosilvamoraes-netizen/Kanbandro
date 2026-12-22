@@ -79,14 +79,15 @@ body.dragging *{cursor:grabbing!important}
 .card.p-baixa:before{background:var(--blu)}.card.done{opacity:.72}
 .card h3{margin:0 0 7px;font-size:19px;line-height:1.25}
 .preview{color:#5f6f7e;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:11px}
-.tags{display:flex;flex-wrap:wrap;gap:7px}
-.tag{background:#edf1f5;color:#5b6b7a;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:650}
+.tags{display:flex;flex-wrap:nowrap;gap:7px;min-width:0;overflow:hidden}
+.tag{background:#edf1f5;color:#5b6b7a;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:650;white-space:nowrap;flex:none}
+.tag.cat{flex:0 1 auto;min-width:0;max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .tag.over{background:#fde8e8;color:#c62828}.tag.today{background:#fff3d6;color:#8a6100}
 .empty{background:#fff;border:2px dashed var(--line);border-radius:18px;padding:34px 18px;text-align:center;color:var(--mut)}
 @media(min-width:900px){
  .tabs{display:none}
  .board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:14px;scrollbar-width:thin}
- .column{flex:0 0 340px;width:340px;min-width:340px;max-width:340px}
+ .column{flex:0 0 400px;width:400px;min-width:400px;max-width:400px}
  .column.dragsrc{opacity:.32}
  .colhead{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;font-weight:800;font-size:17px}
  .colhandle{color:#aebccb;cursor:grab;touch-action:none;padding:5px 2px;font-size:16px;line-height:1}
@@ -177,7 +178,7 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
 #exportbar{display:none;flex:none;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:#f7fafc;align-items:center}
 #exportbar.open{display:flex}
 #saved{font-size:13px;color:var(--grn);font-weight:700;min-width:58px;text-align:right}
-#notearea{flex:1;overflow:auto;padding:18px max(14px,4vw) 60px}
+#notearea{flex:1;overflow:auto;padding:18px clamp(12px,1.6vw,22px) 60px}
 #notetitle{font-size:15px;color:var(--mut);font-weight:700;margin-bottom:10px}
 #notecontent{outline:none;font-size:17.5px;line-height:1.65;min-height:55dvh;word-wrap:break-word}
 #notecontent:empty:before{content:"Escreva sua nota…";color:#a8b5c1}
@@ -380,7 +381,7 @@ function cardHtml(c){
    <button class="movearrow ${leftOff?"off":""}" data-move="-1" data-card="${esc(c.id)}" title="Mover para a coluna anterior" aria-label="Mover ${esc(c.title)} para a coluna anterior" ${leftOff?"disabled":""}>‹</button>
    <div class="tags">
    ${c.due?`<span class="tag ${over?"over":c.due===todayStr()?"today":""}">🔔 ${esc(dueLabel(c))}</span>`:""}
-   ${c.cat?`<span class="tag">${esc(c.cat)}</span>`:""}
+   ${c.cat?`<span class="tag cat" title="${esc(c.cat)}">${esc(c.cat)}</span>`:""}
    ${rec?`<span class="tag">↻ ${rec}</span>`:""}
    </div>
    <button class="movearrow ${rightOff?"off":""}" data-move="1" data-card="${esc(c.id)}" title="Mover para a próxima coluna" aria-label="Mover ${esc(c.title)} para a próxima coluna" ${rightOff?"disabled":""}>›</button>
@@ -1179,7 +1180,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v27.js"></script>
+<script src="./drive-sync-v28.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
