@@ -455,10 +455,7 @@ function openColumnOptions(id){
    <button class="btn danger small" id="co-del">Excluir coluna</button>
   </div>`;
  ov.classList.add("open");kbPush("sheet");
- $("#co-rename").onclick=()=>{closeSheet();
-  const host=document.querySelector(`[data-col="${CSS.escape(id)}"] .tabname`)||
-             document.querySelector(`[data-rename="${CSS.escape(id)}"]`);
-  if(host)startRename(id,host)};
+ $("#co-rename").onclick=()=>startRename(id);
  $("#co-del").onclick=()=>{closeSheet();deleteColumn(id)};
 }
 /* ===== Colunas: criar, renomear, excluir ===== */
@@ -496,28 +493,34 @@ function deleteColumn(id){
 function startRename(colId,host){
  const col=state.columns.find(c=>c.id===colId);
  if(isFixedCol(colId)){toast("A coluna "+(col?col.title:"")+" é fixa: o nome não muda.");return}
- if(!col||!host||host.querySelector("input"))return;
+ if(!col)return;
  const old=col.title;
- host.innerHTML=`<input class="renameinput" value="${esc(old)}" aria-label="Novo nome da coluna">`;
- const inp=host.querySelector("input");inp.focus();inp.select();
- let done=false;
- const finish=commit=>{
-  if(done)return;done=true;
+ /* Renomear numa caixinha própria (sheet), nunca com <input> dentro do
+    botão da aba: input dentro de <button> é inválido, o navegador não
+    mantém o foco e o blur fechava o campo na hora (bug da v28). */
+ sheet.innerHTML=`<button class="x" onclick="closeSheet()">✕</button>
+  <h2>Renomear coluna</h2>
+  <label class="f" for="rn-name">Novo nome</label>
+  <input class="t" id="rn-name" value="${esc(old)}" aria-label="Novo nome da coluna" autocomplete="off">
+  <div class="row" style="margin-top:14px">
+   <button class="btn gold small" id="rn-save">Salvar</button>
+   <button class="btn small" id="rn-cancel">Cancelar</button>
+  </div>`;
+ ov.classList.add("open");kbPush("sheet");
+ const inp=$("#rn-name");
+ const save=()=>{
   const name=inp.value.trim();
-  if(commit&&name&&name!==old){
-   if(state.columns.some(c=>c.id!==colId&&norm(c.title)===norm(name)))
-    toast("Já existe uma coluna com esse nome.");
-   else if(confirm("Renomear a coluna “"+old+"” para “"+name+"”?")){
-    col.title=name;persist();toast("Coluna renomeada para “"+name+"” ✓")}
-  }else if(commit&&!name)toast("O nome da coluna não pode ficar em branco.");
-  render();
- };
+  if(!name){toast("O nome da coluna não pode ficar em branco.");inp.focus();return}
+  if(name!==old&&state.columns.some(c=>c.id!==colId&&norm(c.title)===norm(name))){
+   toast("Já existe uma coluna com esse nome.");inp.focus();inp.select();return}
+  col.title=name;persist();render();closeSheet();
+  toast("Coluna renomeada para “"+name+"” ✓")};
+ $("#rn-save").onclick=save;
+ $("#rn-cancel").onclick=()=>closeSheet();
  inp.addEventListener("keydown",e=>{e.stopPropagation();
-  if(e.key==="Enter"){e.preventDefault();finish(true)}
-  else if(e.key==="Escape")finish(false)});
- inp.addEventListener("click",e=>e.stopPropagation());
- inp.addEventListener("pointerdown",e=>e.stopPropagation());
- inp.addEventListener("blur",()=>setTimeout(()=>finish(false),150));
+  if(e.key==="Enter"){e.preventDefault();save()}
+  else if(e.key==="Escape")closeSheet()});
+ requestAnimationFrame(()=>setTimeout(()=>{inp.focus();inp.select()},60));
 }
 
 /* ===== Arrastar cartões e colunas (mouse e toque) =====
@@ -1180,7 +1183,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v28.js"></script>
+<script src="./drive-sync-v29.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
