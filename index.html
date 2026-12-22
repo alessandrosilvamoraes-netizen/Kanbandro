@@ -58,6 +58,15 @@ main{padding:14px 14px 40px;max-width:2080px;margin:auto}
 .column.notas-col .empty{background:rgba(255,253,246,.75);border-color:rgba(246,184,29,.55)}
 .tab.notas-tab{box-shadow:inset 0 0 0 1.5px rgba(246,184,29,.65);background:#fff8e1}
 .tab.notas-tab.on{background:var(--navy)}
+.column.concluidas-col{background:rgba(34,163,90,.08);border:1.5px solid rgba(34,163,90,.42);border-radius:22px;padding:12px}
+.column.concluidas-col .card{background:#f7fbf8;border:1.5px solid rgba(34,163,90,.38);box-shadow:0 2px 12px rgba(34,163,90,.12)}
+.column.concluidas-col .empty{background:rgba(247,251,248,.8);border-color:rgba(34,163,90,.42)}
+.tab.concluidas-tab{box-shadow:inset 0 0 0 1.5px rgba(34,163,90,.55);background:#eef8f1}
+.tab.concluidas-tab.on{background:var(--navy)}
+#alarmbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;background:#fff8e1;border:2px solid var(--gold);border-radius:18px;padding:14px 16px;box-shadow:0 14px 40px rgba(8,30,52,.35);display:none;max-width:min(560px,94vw);width:max-content}
+#alarmbar.open{display:block}
+#alarmbar b{font-size:17px}
+#alarmbar .row{margin-top:10px}
 .colfixed{color:#c9a227;font-size:13px;padding:5px 2px;line-height:1;flex:none}
 body.dragging{overscroll-behavior:none}
 body.dragging *{cursor:grabbing!important}
@@ -84,7 +93,7 @@ body.dragging *{cursor:grabbing!important}
  .colname{cursor:text;border-radius:8px;padding:3px 5px;margin-left:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
  .colname:hover{background:#e3eaf2}
  .colname.fixed{cursor:default}.colname.fixed:hover{background:none}
- .column.notas-col .colhead{padding-top:0}
+ .column.notas-col .colhead,.column.concluidas-col .colhead{padding-top:0}
  .colhead .count{color:var(--mut)} .colhead .sp{flex:1}
  .colplus{width:37px;height:37px;border-radius:50%;background:var(--gold);font-size:22px;font-weight:700;flex:none}
   .card h3{font-size:17px}
@@ -144,7 +153,7 @@ label.f{display:block;margin:14px 0 5px;font-weight:700;font-size:14px;color:#43
 input.t,select.t{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .noteline{display:flex;align-items:center;gap:10px;margin-top:18px}
-.noteline b{font-size:16px}
+.noteline .notelabel{font-size:15px;font-weight:700;color:var(--navy)}
 .noteicon{width:42px;height:42px;border-radius:50%;background:#fff3d6;color:#8a6100;font-size:20px;border:1.5px solid var(--gold)}
 details.opt{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px 0}
@@ -225,13 +234,18 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
  <input type="file" id="imgfile" accept="image/*" hidden>
 </div>
 <div id="imgview"><img alt="Imagem da nota"></div>
+<div id="alarmbar" role="alert"><b>🔔 Lembrete</b><div id="alarmmsg" style="margin-top:4px;line-height:1.45"></div>
+ <div class="row"><button class="btn gold small" id="alarm-dismiss">Dispensar</button>
+ <button class="btn ghost small" id="alarm-snooze">Adiar 10 min</button></div></div>
 <div id="toast"><span id="toastmsg"></span><button id="toastbtn" hidden>Desfazer</button></div>
 <div id="printarea"></div>
 <input type="file" id="importfile" accept=".json,application/json" hidden>
 <script>
 "use strict";
 const DEFAULT_COLS=[{id:"imediato",title:"Imediato"},{id:"tarefas",title:"Tarefas"},
- {id:"fazendo",title:"Fazendo"},{id:"notas",title:"Notas"}];
+ {id:"fazendo",title:"Fazendo"},{id:"notas",title:"Notas"},{id:"concluidas",title:"Concluídas"}];
+const FIXED_COLS=["notas","concluidas"];
+const isFixedCol=id=>FIXED_COLS.includes(id);
 const LS="kanbandro-v1";
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -249,19 +263,26 @@ function seed(){
   {id:uid(),title:"Exemplo: tarefa da lista",note:"<p>Outro cartão de exemplo, na coluna Tarefas. Edite, mova ou apague à vontade.</p>",col:"tarefas",due:"",time:"",rec:"",prio:"media",cat:"Exemplo",created:Date.now()},
   {id:uid(),title:"Exemplo: anotação guardada",note:"<p>Na coluna <b>Notas</b> ficam anotações: só título e texto, sem cobrança. Lembrete só se você configurar um.</p>",col:"notas",due:"",time:"",rec:"",prio:"",cat:"Exemplo",created:Date.now()}];
 }
-function pinNotas(data){
- let notas=data.columns.find(c=>c.id==="notas");
- if(!notas){
-  notas=data.columns.find(c=>norm(c.title)==="notas");
-  if(notas){const old=notas.id;notas.id="notas";
-   data.cards.forEach(c=>{if(c.col===old)c.col="notas"})}
-  else{notas={id:"notas",title:"Notas"};data.columns.push(notas)}
+function ensureFixedCol(data,id,title){
+ let col=data.columns.find(c=>c.id===id);
+ if(!col){
+  col=data.columns.find(c=>norm(c.title)===norm(title));
+  if(col){const old=col.id;col.id=id;
+   data.cards.forEach(c=>{if(c.col===old)c.col=id})}
+  else{col={id,title};data.columns.push(col)}
  }
- notas.title="Notas";
- data.columns.forEach(c=>{if(c.id!=="notas"&&norm(c.title)==="notas")c.title="Notas (outra)"});
- data.columns=data.columns.filter(c=>c.id!=="notas");
- data.columns.push(notas);
+ col.title=title;
+ data.columns.forEach(c=>{if(c.id!==id&&norm(c.title)===norm(title))c.title=title+" (outra)"});
+ return col;
 }
+function pinFixedColumns(data){
+ /* Notas sempre penúltima, Concluídas sempre última (cria se faltar) */
+ const notas=ensureFixedCol(data,"notas","Notas");
+ const concluidas=ensureFixedCol(data,"concluidas","Concluídas");
+ data.columns=data.columns.filter(c=>!isFixedCol(c.id));
+ data.columns.push(notas,concluidas);
+}
+function pinNotas(data){pinFixedColumns(data)}
 function normalizeData(data){
  if(!data||typeof data!=="object")data={};
  if(!Array.isArray(data.cards))data.cards=[];
@@ -280,7 +301,7 @@ function normalizeData(data){
    c.col=id;
   }
  });
- pinNotas(data); // coluna recriada acima nunca fica depois de Notas
+ pinNotas(data); // coluna recriada acima nunca fica depois de Notas/Concluídas
  return data;
 }
 function normalizeState(){
@@ -320,8 +341,9 @@ function render(){
  const searching=!!query;
  $("#tabs").innerHTML=state.columns.map(col=>{
    const n=state.cards.filter(c=>c.col===col.id&&visible(c)).length;
-   const fixed=col.id==="notas";
-   return`<button class="tab ${fixed?"notas-tab":""} ${activeCol===col.id?"on":""}" data-col="${esc(col.id)}" title="${fixed?"Toque para abrir · coluna fixa, sempre por último":activeCol===col.id?"Toque de novo para renomear · toque e segure para arrastar a coluna":"Toque para abrir · toque e segure para arrastar a coluna"}"><span class="tabname">${esc(col.title)}</span> <b>${n}</b></button>`}).join("")
+   const fixed=isFixedCol(col.id);
+   const fixedWhere=col.id==="concluidas"?"sempre a última":"sempre a penúltima";
+   return`<button class="tab ${col.id==="notas"?"notas-tab":col.id==="concluidas"?"concluidas-tab":""} ${activeCol===col.id?"on":""}" data-col="${esc(col.id)}" title="${fixed?"Toque para abrir · coluna fixa, "+fixedWhere:activeCol===col.id?"Toque de novo para renomear · toque e segure para arrastar a coluna":"Toque para abrir · toque e segure para arrastar a coluna"}"><span class="tabname">${esc(col.title)}</span> <b>${n}</b></button>`}).join("")
   ;
  $("#board").innerHTML=state.columns.map(col=>{
    /* ordem manual: a ordem dos cartões no quadro é a ordem em state.cards,
@@ -329,12 +351,13 @@ function render(){
    const list=state.cards.filter(c=>c.col===col.id&&visible(c));
    const show=searching||window.innerWidth>=900||activeCol===col.id;
    if(!show)return"";
-   const fixed=col.id==="notas";
-   return`<div class="column ${fixed?"notas-col":""}" data-colwrap="${esc(col.id)}">
+   const fixed=isFixedCol(col.id);
+   const fixedWhere=col.id==="concluidas"?"sempre a última":"sempre a penúltima";
+   return`<div class="column ${col.id==="notas"?"notas-col":col.id==="concluidas"?"concluidas-col":""}" data-colwrap="${esc(col.id)}">
     <div class="colhead">
-     ${fixed?`<span class="colfixed" title="Coluna fixa: sempre por último">📌</span>`
+     ${fixed?`<span class="colfixed" title="Coluna fixa: ${fixedWhere}">📌</span>`
        :`<span class="colhandle" data-colhandle="${esc(col.id)}" title="Arraste para mudar a ordem da coluna">⠿</span>`}
-     ${fixed?`<span class="colname fixed" title="Coluna fixa: sempre por último">${esc(col.title)}</span>`
+     ${fixed?`<span class="colname fixed" title="Coluna fixa: ${fixedWhere}">${esc(col.title)}</span>`
        :`<span class="colname" data-rename="${esc(col.id)}" title="Clique para renomear a coluna">${esc(col.title)}</span>`}
      <span class="count">${list.length}</span><span class="sp"></span>
      <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
@@ -346,11 +369,11 @@ function render(){
 function cardHtml(c){
  const prev=strip(c.note);
  const rec={uteis:"Dias úteis",diaria:"Diária",semanal:"Semanal",mensal:"Mensal"}[c.rec];
- const over=c.due&&c.due<todayStr()&&c.col!=="feito";
+ const over=c.due&&c.due<todayStr()&&c.col!=="feito"&&c.col!=="concluidas";
  const hasNote=!!(prev||/<(img|input|table)[\s>]/i.test(c.note||""));
  const ci=state.columns.findIndex(x=>x.id===c.col);
  const leftOff=ci<=0,rightOff=ci<0||ci>=state.columns.length-1;
- return`<article class="card p-${c.prio||""} ${c.col==="feito"?"done":""}" data-id="${c.id}" title="Arraste para mover (no celular, toque e segure)">
+ return`<article class="card p-${c.prio||""} ${(c.col==="feito"||c.col==="concluidas")?"done":""}" data-id="${c.id}" title="Arraste para mover (no celular, toque e segure)">
   <div class="cardtools">${hasNote?`<button class="cardnote" data-note="${esc(c.id)}" title="Abrir a nota" aria-label="Abrir a nota de ${esc(c.title)}">🗒 Nota</button>`:""}</div>
   <h3>${esc(c.title)}</h3>${prev?`<div class="preview">${esc(prev)}</div>`:""}
   <div class="tagsrow">
@@ -365,12 +388,12 @@ function cardHtml(c){
 }
 function bindBoard(){
  document.querySelectorAll("[data-col]").forEach(b=>{
-  if(b.dataset.col!=="notas")
+  if(!isFixedCol(b.dataset.col))
    b.addEventListener("pointerdown",e=>startDrag(e,"tabcol",b.dataset.col,b));
   b.onclick=()=>{
    if(Date.now()<suppressClickUntil)return;
    if(b.dataset.col!==activeCol){activeCol=b.dataset.col;render()}
-   else if(b.dataset.col!=="notas")startRename(b.dataset.col,b.querySelector(".tabname"));
+   else if(!isFixedCol(b.dataset.col))startRename(b.dataset.col,b.querySelector(".tabname"));
   };
  });
  document.querySelectorAll("[data-move]").forEach(b=>{
@@ -378,7 +401,7 @@ function bindBoard(){
   b.onclick=e=>{e.stopPropagation();moveCard(b.dataset.card,+b.dataset.move)};
  });
  document.querySelectorAll("[data-col]").forEach(b=>{
-  if(b.dataset.col==="notas")return;
+  if(isFixedCol(b.dataset.col))return;
   let lp=null;
   b.addEventListener("pointerdown",()=>{clearTimeout(lp);
    lp=setTimeout(()=>{suppressClickUntil=Date.now()+700;openColumnOptions(b.dataset.col)},650)});
@@ -420,7 +443,8 @@ function moveCard(id,dir){
  persist();render();
 }
 function openColumnOptions(id){
- const col=state.columns.find(c=>c.id===id);if(!col||id==="notas")return;
+ const col=state.columns.find(c=>c.id===id);if(!col)return;
+ if(isFixedCol(id)){toast("A coluna "+col.title+" é fixa: não pode ser renomeada nem excluída.");return}
  const n=state.cards.filter(c=>c.col===id).length;
  sheet.innerHTML=`<button class="x" onclick="closeSheet()">✕</button>
   <h2>Coluna “${esc(col.title)}”</h2>
@@ -453,7 +477,7 @@ function createColumn(){
 }
 function deleteColumn(id){
  const col=state.columns.find(c=>c.id===id);if(!col)return;
- if(id==="notas"){toast("A coluna Notas é fixa: não pode ser excluída.");return}
+ if(isFixedCol(id)){toast("A coluna "+col.title+" é fixa: não pode ser excluída.");return}
  if(state.columns.length<=1){toast("O quadro precisa de pelo menos uma coluna.");return}
  const n=state.cards.filter(c=>c.col===id).length;
  if(!confirm("Excluir a coluna “"+col.title+"”?\n\n"+
@@ -470,7 +494,7 @@ function deleteColumn(id){
 }
 function startRename(colId,host){
  const col=state.columns.find(c=>c.id===colId);
- if(colId==="notas"){toast("A coluna Notas é fixa: o nome não muda.");return}
+ if(isFixedCol(colId)){toast("A coluna "+(col?col.title:"")+" é fixa: o nome não muda.");return}
  if(!col||!host||host.querySelector("input"))return;
  const old=col.title;
  host.innerHTML=`<input class="renameinput" value="${esc(old)}" aria-label="Novo nome da coluna">`;
@@ -512,7 +536,7 @@ document.addEventListener("contextmenu",e=>{if(drag)e.preventDefault()});
 function startDrag(e,kind,id,el){
  if(drag||(e.button!==undefined&&e.button!==0))return;
  if(e.target.closest(".renameinput,.colplus,.cardnote,.movearrow"))return;
- if((kind==="col"||kind==="tabcol")&&id==="notas")return;
+ if((kind==="col"||kind==="tabcol")&&isFixedCol(id))return;
  drag={kind,id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   x:e.clientX,y:e.clientY,active:false,touch:e.pointerType!=="mouse",
   viaGrip:!!e.target.closest(".colhandle"),
@@ -607,11 +631,11 @@ function updateDrop(x,y){
  const tid=isTab?tEl.dataset.col:tEl.dataset.colwrap;
  if(tid===drag.id)return;
  const r=tEl.getBoundingClientRect();let beforeId,lineX;
- if(tid==="notas"){beforeId="notas";lineX=r.left-7}
+ if(isFixedCol(tid)){beforeId="notas";lineX=(document.querySelector('[data-colwrap="notas"],.tab[data-col="notas"]')||tEl).getBoundingClientRect().left-7}
  else if(x<r.left+r.width/2){beforeId=tid;lineX=r.left-7}
  else{
   const ids=state.columns.map(c=>c.id);
-  beforeId=ids.slice(ids.indexOf(tid)+1).find(id=>id!==drag.id)||null;
+  beforeId=ids.slice(ids.indexOf(tid)+1).find(id=>id!==drag.id&&!isFixedCol(id))||"notas";
   lineX=r.right+2}
  dropInd.className="vert";dropInd.style.display="block";
  dropInd.style.left=lineX+"px";dropInd.style.top=r.top+"px";
@@ -651,13 +675,13 @@ function commitDrag(){
   persist();render();
   if(from!==c.col)toast("Cartão movido para “"+colLabel(c.col)+"” ✓");
  }else{
-  const col=state.columns.find(c=>c.id===drag.id);if(!col||col.id==="notas")return;
+  const col=state.columns.find(c=>c.id===drag.id);if(!col||isFixedCol(col.id))return;
   state.columns=state.columns.filter(c=>c.id!==col.id);
   if(drag.target.before){
    const i=state.columns.findIndex(c=>c.id===drag.target.before);
    if(i>=0)state.columns.splice(i,0,col);else state.columns.push(col);
   }else state.columns.push(col);
-  pinNotas(state); // Notas continua sendo a última, sempre
+  pinNotas(state); // Notas penúltima e Concluídas última, sempre
   persist();render();
  }
 }
@@ -733,10 +757,11 @@ function openDetails(id){
  sheet.innerHTML=`<button class="x" onclick="closeSheet()">✕</button>
   <h2>${esc(c.title)}</h2>
   ${prev?`<div class="noteprev">${esc(prev.slice(0,600))}${prev.length>600?"…":""}</div>`:`<p class="hint">Sem nota.</p>`}
-  <div class="noteline"><b>Nota</b>
+  <div class="noteline">
    <button class="noteicon" id="d-note" title="Abrir nota">🗒</button>
-   <span class="hint">${prev?"Toque para ler a nota inteira":"Toque para escrever"}</span>
-   ${prev?`<button class="noteicon" id="d-notedel" title="Apagar a nota (não o cartão)">🗑</button>`:""}</div>
+   <span class="notelabel">${prev?"Nota inteira":"Escrever nota"}</span>
+   ${prev?`<button class="noteicon" id="d-notedel" title="Apagar só a nota (não o cartão)">🗑</button>
+   <span class="notelabel">Apagar só a nota</span>`:""}</div>
   <div class="meta">
    Coluna: <b>${colLabel(c.col)}</b><br>
    Lembrete: <b>${c.due?"🔔 "+esc(dueLabel(c)):"—"}</b><br>
@@ -780,7 +805,7 @@ function openEditor(id,col){
     ${[["uteis","Dias úteis"],["diaria","Diária"],["semanal","Semanal"],["mensal","Mensal"]].map(([v,l])=>`<option value="${v}" ${c.rec===v?"selected":""}>${l}</option>`).join("")}</select></div>
    <div><label class="f">Categoria</label><input class="t" id="e-cat" value="${esc(c.cat||"")}" placeholder="Ex.: Finanças, Compras, Projetos"></div>
   </div>
-  <p class="hint">🔔 O lembrete aparece como etiqueta no cartão (sem alarme sonoro). Sem hora, fica às 09:00.</p>`;
+  <p class="hint">🔔 Na hora do lembrete, com o Kanbandro aberto, toca um sino, aparece um aviso e a aba do navegador pisca. Sem hora, fica às 09:00.</p>`;
  const prev=strip(c.note);
  sheet.innerHTML=`<div class="edithead">
   <h2>${isNew?(isNote?"Nova anotação":"Novo cartão"):"Editar"}</h2>
@@ -790,10 +815,12 @@ function openEditor(id,col){
  </div>
   <label class="f">Título</label>
   <input class="t" id="e-title" value="${esc(c.title)}" placeholder="${isNote?"Título da anotação":"O que precisa ser feito?"}">
-  <div class="noteline"><b>Nota</b>
+  <div class="noteline">
    <button class="noteicon" id="e-note" title="Abrir nota em tela cheia">🗒</button>
-   <span class="hint" id="e-noteprev">${prev?esc(prev.slice(0,90)):"Toque no ícone para escrever a nota"}</span>
-   ${prev?`<button class="noteicon" id="e-notedel" title="Apagar a nota (não o cartão)">🗑</button>`:""}</div>
+   <span class="notelabel">${prev?"Nota inteira":"Escrever nota"}</span>
+   ${prev?`<button class="noteicon" id="e-notedel" title="Apagar só a nota (não o cartão)">🗑</button>
+   <span class="notelabel">Apagar só a nota</span>`:""}</div>
+  ${prev?`<p class="hint" id="e-noteprev">${esc(prev.slice(0,90))}</p>`:""}
   ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}`;
  ov.classList.add("open");kbPush("sheet");
  setTimeout(()=>$("#e-title").focus(),60);
@@ -992,9 +1019,127 @@ $("#btnsync").onclick=()=>openSync(); // drive-sync.js carrega depois
 let resizeT;window.addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(render,200)});
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
-load();render();
+/* ===== Alarme do Lembrete (Versão 26) =====
+   Com o app aberto: sino (Web Audio) + aviso na tela + aba piscando
+   (favicon sininho/Kanbandro e título). Ao reabrir, lembretes que
+   venceram desde a última abertura aparecem agrupados, sem sino em loop.
+   Cartões em Concluídas não disparam. Recorrência respeitada. */
+const ALARM_FIRED="kanbandro-alarm-fired",ALARM_LAST="kanbandro-alarm-lastseen",ALARM_SNOOZE="kanbandro-alarm-snooze";
+let audioCtx=null,flashTimer=null,alarmQueue=[];
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function unlockAudio(){
+ try{
+  if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+ }catch(e){}
+}
+window.addEventListener("pointerdown",unlockAudio);
+window.addEventListener("keydown",unlockAudio);
+function ringBell(){
+ try{
+  unlockAudio();if(!audioCtx)return;
+  const t0=audioCtx.currentTime+0.02;
+  [0,0.45,0.9].forEach(off=>{
+   [[880,.5],[1318,.22]].forEach(([f,g])=>{
+    const o=audioCtx.createOscillator(),gn=audioCtx.createGain();
+    o.type="sine";o.frequency.value=f;
+    gn.gain.setValueAtTime(0.0001,t0+off);
+    gn.gain.exponentialRampToValueAtTime(g,t0+off+0.02);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.42);
+    o.connect(gn);gn.connect(audioCtx.destination);
+    o.start(t0+off);o.stop(t0+off+0.45);
+   });
+  });
+ }catch(e){/* áudio bloqueado: o piscar da aba continua */}
+}
+const BELL_ICON="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔔</text></svg>');
+function setFavicon(href){
+ let l=document.querySelector('link[rel="icon"]');
+ if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}
+ l.href=href;
+}
+function startFlash(){
+ if(flashTimer)return;let on=false;
+ flashTimer=setInterval(()=>{on=!on;
+  document.title=on?"🔔 Lembrete — Kanbandro":"Kanbandro";
+  setFavicon(on?BELL_ICON:"./icons/icon-192.png");
+ },800);
+}
+function stopFlash(){
+ if(flashTimer){clearInterval(flashTimer);flashTimer=null}
+ document.title="Kanbandro";setFavicon("./icons/icon-192.png");
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")stopFlash();
+ lsSet(ALARM_LAST,Date.now());
+});
+window.addEventListener("focus",stopFlash);
+function occurrenceOf(c,now){
+ /* última ocorrência <= agora (ou a próxima, se ainda não venceu) */
+ if(!c.due)return null;
+ let d=c.due;const time=c.time||"09:00";
+ let occ=new Date(d+"T"+time+":00").getTime();
+ if(isNaN(occ))return null;
+ if(!c.rec)return occ;
+ let guard=0;
+ while(guard++<2000){
+  const nd=advanceDate(d,c.rec);
+  const nocc=new Date(nd+"T"+time+":00").getTime();
+  if(nocc>now)break;
+  d=nd;occ=nocc;
+ }
+ return occ;
+}
+function showAlarm(items,ring){
+ alarmQueue=items;
+ $("#alarmmsg").innerHTML=items.map(i=>"• <b>"+esc(i.card.title)+"</b>"+
+  (i.card.due?' <span class="hint">('+esc(dueLabel(i.card))+")</span>":"")).join("<br>");
+ $("#alarmbar").classList.add("open");
+ startFlash();
+ if(ring)ringBell();
+}
+function hideAlarm(){$("#alarmbar").classList.remove("open");alarmQueue=[];stopFlash()}
+$("#alarm-dismiss").onclick=hideAlarm;
+$("#alarm-snooze").onclick=()=>{
+ const snooze=lsGet(ALARM_SNOOZE,{}),fired=lsGet(ALARM_FIRED,{});
+ alarmQueue.forEach(i=>{snooze[i.key]=Date.now()+10*60*1000;delete fired[i.key]});
+ lsSet(ALARM_SNOOZE,snooze);lsSet(ALARM_FIRED,fired);
+ hideAlarm();toast("Lembrete adiado por 10 minutos 🔔");
+};
+function checkAlarms(initial){
+ const now=Date.now();
+ const fired=lsGet(ALARM_FIRED,{}),snooze=lsGet(ALARM_SNOOZE,{});
+ const lastSeen=lsGet(ALARM_LAST,0);
+ const due=[];
+ state.cards.forEach(c=>{
+  if(!c.due||c.col==="concluidas")return;
+  const occ=occurrenceOf(c,now);
+  if(occ===null||occ>now)return;
+  const key=c.id+"@"+occ;
+  if(fired[key])return;
+  if(snooze[key]&&snooze[key]>now)return;
+  if(initial&&lastSeen&&occ<=lastSeen){fired[key]=now;return} // venceu antes da última abertura: já avisado
+  if(initial&&!lastSeen){fired[key]=now;return} // primeira abertura: não despeja histórico
+  due.push({card:c,key,occ});
+ });
+ due.forEach(i=>{fired[i.key]=now;delete snooze[i.key]});
+ /* limpa registros antigos (30 dias) */
+ Object.keys(fired).forEach(k=>{if(now-fired[k]>30*864e5)delete fired[k]});
+ lsSet(ALARM_FIRED,fired);lsSet(ALARM_SNOOZE,snooze);lsSet(ALARM_LAST,now);
+ if(due.length)showAlarm(due,!initial);
+ return due;
+}
+function initAlarms(){
+ checkAlarms(true);
+ setInterval(()=>checkAlarms(false),20000);
+ setInterval(()=>lsSet(ALARM_LAST,Date.now()),60000);
+ window.addEventListener("beforeunload",()=>lsSet(ALARM_LAST,Date.now()));
+}
+
+load();render();initAlarms();
 </script>
-<script src="./drive-sync-v25.js"></script>
+<script src="./drive-sync-v26.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
