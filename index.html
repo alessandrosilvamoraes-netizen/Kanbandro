@@ -91,9 +91,7 @@ body.dragging *{cursor:grabbing!important}
  .column.dragsrc{opacity:.32}
  .colhead{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;font-weight:800;font-size:17px}
  .colhandle{color:#aebccb;cursor:grab;touch-action:none;padding:5px 2px;font-size:16px;line-height:1}
- .colname{cursor:text;border-radius:8px;padding:3px 5px;margin-left:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
- .colname:hover{background:#e3eaf2}
- .colname.fixed{cursor:default}.colname.fixed:hover{background:none}
+ .colname{cursor:default;border-radius:8px;padding:3px 5px;margin-left:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
  .column.notas-col .colhead,.column.concluidas-col .colhead{padding-top:0}
  .colhead .count{color:var(--mut)} .colhead .sp{flex:1}
  .colplus{width:37px;height:37px;border-radius:50%;background:var(--gold);font-size:22px;font-weight:700;flex:none}
@@ -344,7 +342,7 @@ function render(){
    const n=state.cards.filter(c=>c.col===col.id&&visible(c)).length;
    const fixed=isFixedCol(col.id);
    const fixedWhere=col.id==="concluidas"?"sempre a última":"sempre a penúltima";
-   return`<button class="tab ${col.id==="notas"?"notas-tab":col.id==="concluidas"?"concluidas-tab":""} ${activeCol===col.id?"on":""}" data-col="${esc(col.id)}" title="${fixed?"Toque para abrir · coluna fixa, "+fixedWhere:activeCol===col.id?"Toque de novo para renomear · toque e segure para arrastar a coluna":"Toque para abrir · toque e segure para arrastar a coluna"}"><span class="tabname">${esc(col.title)}</span> <b>${n}</b></button>`}).join("")
+   return`<button class="tab ${col.id==="notas"?"notas-tab":col.id==="concluidas"?"concluidas-tab":""} ${activeCol===col.id?"on":""}" data-col="${esc(col.id)}" title="${fixed?"Toque para abrir · coluna fixa, "+fixedWhere:"Toque para abrir · toque e segure para opções/arrastar a coluna"}"><span class="tabname">${esc(col.title)}</span> <b>${n}</b></button>`}).join("")
   ;
  $("#board").innerHTML=state.columns.map(col=>{
    /* ordem manual: a ordem dos cartões no quadro é a ordem em state.cards,
@@ -359,7 +357,7 @@ function render(){
      ${fixed?`<span class="colfixed" title="Coluna fixa: ${fixedWhere}">📌</span>`
        :`<span class="colhandle" data-colhandle="${esc(col.id)}" title="Arraste para mudar a ordem da coluna">⠿</span>`}
      ${fixed?`<span class="colname fixed" title="Coluna fixa: ${fixedWhere}">${esc(col.title)}</span>`
-       :`<span class="colname" data-rename="${esc(col.id)}" title="Clique para renomear a coluna">${esc(col.title)}</span>`}
+       :`<span class="colname">${esc(col.title)}</span>`}
      <span class="count">${list.length}</span><span class="sp"></span>
      <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
     </div>
@@ -394,7 +392,7 @@ function bindBoard(){
   b.onclick=()=>{
    if(Date.now()<suppressClickUntil)return;
    if(b.dataset.col!==activeCol){activeCol=b.dataset.col;render()}
-   else if(!isFixedCol(b.dataset.col))startRename(b.dataset.col,b.querySelector(".tabname"));
+   /* aba já ativa: nada acontece (renomear só pelo ⋯ ou toque longo) */
   };
  });
  document.querySelectorAll("[data-move]").forEach(b=>{
@@ -408,15 +406,10 @@ function bindBoard(){
    lp=setTimeout(()=>{suppressClickUntil=Date.now()+700;openColumnOptions(b.dataset.col)},650)});
   ["pointerup","pointercancel","pointermove"].forEach(ev=>
    b.addEventListener(ev,()=>clearTimeout(lp)));
-  b.addEventListener("contextmenu",e=>{e.preventDefault();openColumnOptions(b.dataset.col)});
- });
- document.querySelectorAll(".colname[data-rename]").forEach(el=>{
-  el.addEventListener("contextmenu",e=>{e.preventDefault();openColumnOptions(el.dataset.rename)});
+  b.addEventListener("contextmenu",e=>e.preventDefault());
  });
  document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openEditor(null,b.dataset.new));
  document.querySelectorAll("[data-colopts]").forEach(b=>b.onclick=e=>{e.stopPropagation();openColumnOptions(b.dataset.colopts)});
- document.querySelectorAll("[data-rename]").forEach(el=>
-  el.onclick=()=>startRename(el.dataset.rename,el));
  document.querySelectorAll("[data-colhandle]").forEach(el=>
   el.addEventListener("pointerdown",e=>
    startDrag(e,"col",el.dataset.colhandle,el.closest("[data-colwrap]"))));
@@ -1183,7 +1176,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v29.js"></script>
+<script src="./drive-sync-v30.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
