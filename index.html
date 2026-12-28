@@ -138,14 +138,14 @@ body.dragging *{cursor:grabbing!important}
 .linkcard .lc-ico.jw{background:#512da8;font-size:17px;letter-spacing:.02em}
 .linkcard .lc-ico.ytico{background:#c00}
 .preview{font-size:15px;line-clamp:2;text-overflow:ellipsis;max-height:2.8em;word-break:break-word}
-/* Linha do nome da coluna também no celular (botões ✓ + ⋯) */
+/* Linha do nome da coluna também no celular (botões + ⋯) */
 .colhead{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;font-weight:800;font-size:17px}
 .colhandle{color:#aebccb;cursor:grab;touch-action:none;padding:5px 2px;font-size:16px;line-height:1}
 .colname{cursor:default;border-radius:8px;padding:3px 5px;margin-left:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .colhead .count{color:var(--mut)} .colhead .sp{flex:1}
 .colplus{width:37px;height:37px;border-radius:50%;background:var(--gold);color:#233;font-size:22px;font-weight:700;flex:none;display:grid;place-items:center}
-.coldone{width:37px;height:37px;border-radius:50%;background:var(--grn);color:#fff;font-size:19px;font-weight:800;flex:none;display:grid;place-items:center}
-.coldone:active{transform:scale(.94)}
+.carddone{width:38px;height:38px;border-radius:50%;background:var(--grn);color:#fff;font-size:19px;font-weight:800;flex:none;display:grid;place-items:center}
+.carddone:active{transform:scale(.94)}
 
 /* ===== Barra de rolagem horizontal sempre no rodapé (computador) =====
    O quadro ocupa a altura da tela; cada coluna rola por dentro, então
@@ -466,7 +466,7 @@ function render(){
      ${fixed?`<span class="colname fixed" title="Coluna fixa: ${fixedWhere}">${esc(col.title)}</span>`
        :`<span class="colname">${esc(col.title)}</span>`}
      <span class="count">${list.length}</span><span class="sp"></span>
-     <button class="coldone" data-godone="1" title="Ir para a coluna Concluídas" aria-label="Ir para a coluna Concluídas">✓</button><button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
+     <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
     </div>
     <div class="cards" data-cards="${esc(col.id)}">${list.length?list.map(cardHtml).join(""):`<div class="empty">Nada aqui${searching?" para essa busca":""}.<br>Arraste um cartão para cá.</div>`}</div></div>`;
  }).join("")||`<div class="empty">Nenhum cartão encontrado${queryCat?' na categoria “'+esc(queryCat)+'”':""}${query?' para “'+esc(query)+'”':""}.</div>`;
@@ -479,7 +479,7 @@ function cardHtml(c){
  const ci=state.columns.findIndex(x=>x.id===c.col);
  const leftOff=ci<=0,rightOff=ci<0||ci>=state.columns.length-1;
  return`<article class="card p-${c.prio||""} ${(c.col==="feito"||c.col==="concluidas")?"done":""}" data-id="${c.id}" title="Toque para abrir a nota · arraste para mover (no celular, toque e segure)">
-  <div class="cardtools"><button class="cardnote" data-tarefa="${esc(c.id)}" title="Abrir os detalhes do cartão" aria-label="Abrir os detalhes de ${esc(c.title||"cartão sem título")}">Tarefa</button></div>
+  <div class="cardtools"><button class="cardnote" data-tarefa="${esc(c.id)}" title="Abrir os detalhes do cartão" aria-label="Abrir os detalhes de ${esc(c.title||"cartão sem título")}">Tarefa</button>${(c.col==="concluidas"||c.col==="feito")?"":`<button class="carddone" data-done="${esc(c.id)}" title="Concluir: mover para a coluna Concluídas" aria-label="Concluir ${esc(c.title||"cartão sem título")}, mover para a coluna Concluídas">✓</button>`}</div>
   <h3>${esc(c.title||"Sem título")}</h3>${prev?`<div class="preview">${esc(prev)}</div>`:""}
   <div class="tagsrow">
    <button class="movearrow ${leftOff?"off":""}" data-move="-1" data-card="${esc(c.id)}" title="Mover para a coluna anterior" aria-label="Mover ${esc(c.title)} para a coluna anterior" ${leftOff?"disabled":""}>‹</button>
@@ -528,25 +528,26 @@ function bindBoard(){
   b.onclick=e=>{e.stopPropagation();
    if(Date.now()<suppressClickUntil)return;openDetails(b.dataset.tarefa)};
  });
- document.querySelectorAll("[data-godone]").forEach(b=>{
+ document.querySelectorAll("[data-done]").forEach(b=>{
   b.addEventListener("pointerdown",e=>e.stopPropagation());
-  b.onclick=e=>{e.stopPropagation();goConcluidas()};
+  b.onclick=e=>{e.stopPropagation();
+   if(Date.now()<suppressClickUntil)return;completeCard(b.dataset.done)};
  });
 }
 
-/* Botão verde ✓ da linha da coluna: leva para a coluna Concluídas
-   (não conclui cartão nenhum). Limpa a busca, senão a coluna pode
-   estar fora dos resultados. */
-function goConcluidas(){
- if(query||queryCat){query="";queryCat="";$("#search").value="";
-  $("#searchbar").classList.remove("open")}
- activeCol="concluidas";render();
- if(window.innerWidth>=900){
-  const board=$("#board"),col=document.querySelector('[data-colwrap="concluidas"]');
-  if(board&&col)board.scrollTo({left:col.offsetLeft-board.offsetLeft-14,behavior:"smooth"});
- }else{
-  const t=$("#tabs");if(t)t.scrollLeft=t.scrollWidth;
- }
+/* Botão verde ✓ do cartão, ao lado da pílula Tarefa: move aquele
+   cartão para o fim da coluna Concluídas. No celular a aba não muda:
+   ele continua na coluna onde estava e o cartão some dela. */
+function completeCard(id){
+ const c=byId(id);if(!c||c.col==="concluidas"||c.col==="feito")return;
+ state.cards=state.cards.filter(x=>x.id!==id);
+ c.col="concluidas";
+ let at=state.cards.length;
+ for(let i=state.cards.length-1;i>=0;i--)
+  if(state.cards[i].col==="concluidas"){at=i+1;break}
+ state.cards.splice(at,0,c);
+ persist();render();
+ toast("Cartão concluído ✓");
 }
 function moveCard(id,dir){
  const c=byId(id);if(!c)return;
@@ -657,7 +658,7 @@ function preventTouch(e){if(drag&&drag.active)e.preventDefault()}
 document.addEventListener("contextmenu",e=>{if(drag)e.preventDefault()});
 function startDrag(e,kind,id,el){
  if(drag||(e.button!==undefined&&e.button!==0))return;
- if(e.target.closest(".renameinput,.colplus,.coldone,.cardnote,.movearrow"))return;
+ if(e.target.closest(".renameinput,.colplus,.carddone,.cardnote,.movearrow"))return;
  if((kind==="col"||kind==="tabcol")&&isFixedCol(id))return;
  drag={kind,id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   x:e.clientX,y:e.clientY,active:false,touch:e.pointerType!=="mouse",
@@ -1822,7 +1823,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v31.js"></script>
+<script src="./drive-sync-v32.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
