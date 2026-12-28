@@ -1130,7 +1130,14 @@ function undecorateLinks(el){
  });
 }
 function cleanNoteHtml(){
- const clone=nc.cloneNode(true);undecorateLinks(clone);return clone.innerHTML;
+ const clone=nc.cloneNode(true);undecorateLinks(clone);
+ /* o estado marcado do checkbox vive na propriedade, não no atributo:
+    sem isto, salvar/reabrir perderia os marcados */
+ const orig=nc.querySelectorAll('input[type="checkbox"]');
+ clone.querySelectorAll('input[type="checkbox"]').forEach((c,i)=>{
+  if(orig[i]&&orig[i].checked)c.setAttribute("checked","");
+  else c.removeAttribute("checked")});
+ return clone.innerHTML;
 }
 function saveNote(){
  if(!noteCard)return;
@@ -1150,6 +1157,47 @@ $("#notetitle").addEventListener("input",()=>{noteDirty=true;
  clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,500)});
 $("#notetitle").addEventListener("keydown",e=>{
  if(e.key==="Enter"){e.preventDefault();nc.focus()}});
+/* Enter numa linha de checkbox: cria o próximo checkbox desmarcado
+   na linha seguinte, com o cursor nele (lista de tarefas padrão).
+   Enter em checkbox vazio sai da lista e vira parágrafo normal.
+   Shift+Enter não entra aqui: continua a quebra de linha comum. */
+nc.addEventListener("keydown",e=>{
+ if(e.key!=="Enter"||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||!noteEditable)return;
+ const sel=getSelection();
+ if(!sel.rangeCount||!sel.isCollapsed)return;
+ const range=sel.getRangeAt(0);
+ if(!nc.contains(range.startContainer))return;
+ let block=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+ while(block&&block!==nc&&!/^(DIV|P|LI)$/.test(block.tagName))block=block.parentElement;
+ if(!block||block===nc)return;
+ const box=block.querySelector(':scope > input[type="checkbox"]');
+ if(!box)return;
+ const afterBox=document.createRange();
+ afterBox.setStartAfter(box);afterBox.collapse(true);
+ if(range.compareBoundaryPoints(Range.START_TO_START,afterBox)<0)return;
+ e.preventDefault();
+ pushNoteUndo();
+ if(!block.textContent.replace(/\u00a0/g," ").trim()){
+  const p=document.createElement("p");p.innerHTML="<br>";
+  block.replaceWith(p);
+  const r=document.createRange();r.setStart(p,0);r.collapse(true);
+  sel.removeAllRanges();sel.addRange(r);
+ }else{
+  const tail=document.createRange();
+  tail.setStart(range.startContainer,range.startOffset);
+  tail.setEnd(block,block.childNodes.length);
+  const frag=tail.extractContents();
+  frag.querySelectorAll('input[type="checkbox"]').forEach(i=>i.remove());
+  const div=document.createElement("div");
+  const nb=document.createElement("input");nb.type="checkbox";
+  const space=document.createTextNode(" ");
+  div.appendChild(nb);div.appendChild(space);div.appendChild(frag);
+  block.after(div);
+  const r=document.createRange();r.setStart(space,1);r.collapse(true);
+  sel.removeAllRanges();sel.addRange(r);
+ }
+ noteDirty=true;saveNote();
+});
 document.addEventListener("keydown",e=>{
  if(!noteEditable||!(e.ctrlKey||e.metaKey))return;
  const k=String(e.key).toLowerCase();
@@ -1823,7 +1871,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v32.js"></script>
+<script src="./drive-sync-v33.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
