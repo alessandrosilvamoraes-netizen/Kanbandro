@@ -114,6 +114,52 @@ body.dragging *{cursor:grabbing!important}
 #notecontent p{margin:0 0 1em}
 #notecontent p.kb-subhead{margin-bottom:.15em}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ===== Versão 31: busca com categorias, cards de link, botão Concluídas ===== */
+#btnnewcol{background:var(--gold);color:#233}
+#catpills{display:none;gap:8px;flex-wrap:wrap;margin-top:10px}
+#catpills.open{display:flex}
+.catpill{background:rgba(255,255,255,.18);color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:7px 15px;font-size:14px;font-weight:700}
+.catpill.on{background:#fff;color:var(--navy);border-color:#fff}
+.overlay.above{z-index:75}
+.nbtn.hl-p{background:#f8bbd0}
+#nfontfamily{height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);font-weight:700;padding:0 8px;flex:none}
+.linkcard{display:flex;gap:14px;align-items:center;background:#f5f7fa;border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;margin:8px 0;text-decoration:none!important;color:var(--ink)!important;max-width:560px}
+.linkcard:hover{border-color:var(--gold)}
+.linkcard .lc-ico{flex:none;width:46px;height:46px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:21px;font-weight:800}
+.linkcard .lc-body{min-width:0}
+.linkcard .lc-title{font-weight:750;font-size:.86em;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.linkcard .lc-url{color:var(--mut);font-size:.72em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.linkcard.yt{flex-direction:column;align-items:stretch;padding:0;overflow:hidden}
+.linkcard.yt .lc-thumb{position:relative;display:block}
+#notecontent .linkcard.yt .lc-thumb img{width:100%;max-width:none;max-height:none;border:0;border-radius:0;margin:0;display:block;aspect-ratio:16/9;object-fit:cover}
+.linkcard.yt .lc-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:52px;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+.linkcard.yt .lc-foot{display:flex;gap:12px;align-items:center;padding:10px 16px 12px}
+.linkcard .lc-ico.jw{background:#512da8;font-size:17px;letter-spacing:.02em}
+.linkcard .lc-ico.ytico{background:#c00}
+.preview{font-size:15px;line-clamp:2;text-overflow:ellipsis;max-height:2.8em;word-break:break-word}
+/* Linha do nome da coluna também no celular (botões ✓ + ⋯) */
+.colhead{display:flex;align-items:center;gap:6px;padding:4px 2px 12px;font-weight:800;font-size:17px}
+.colhandle{color:#aebccb;cursor:grab;touch-action:none;padding:5px 2px;font-size:16px;line-height:1}
+.colname{cursor:default;border-radius:8px;padding:3px 5px;margin-left:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.colhead .count{color:var(--mut)} .colhead .sp{flex:1}
+.colplus{width:37px;height:37px;border-radius:50%;background:var(--gold);color:#233;font-size:22px;font-weight:700;flex:none;display:grid;place-items:center}
+.coldone{width:37px;height:37px;border-radius:50%;background:var(--grn);color:#fff;font-size:19px;font-weight:800;flex:none;display:grid;place-items:center}
+.coldone:active{transform:scale(.94)}
+
+/* ===== Barra de rolagem horizontal sempre no rodapé (computador) =====
+   O quadro ocupa a altura da tela; cada coluna rola por dentro, então
+   a barra horizontal do quadro fica visível sem rolar até o fim. */
+@media(min-width:900px){
+ html,body{height:100%}
+ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ header{flex:none}
+ main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding-bottom:8px}
+ .board{flex:1;min-height:0;align-items:stretch;overflow-y:hidden;padding-bottom:8px}
+ .column{display:flex;flex-direction:column;min-height:0}
+ .colhead{flex:none}
+ .cards{flex:1;min-height:0;overflow-y:auto;align-content:start;padding-right:4px;scrollbar-width:thin}
+}
 </style></head><body>
 <header>
  <div class="headrow">
@@ -126,7 +172,8 @@ body.dragging *{cursor:grabbing!important}
    <button class="iconbtn" id="btnsync" title="Sincronização e configurações" aria-label="Sincronizar">↻</button>
   </div>
  </div>
- <div id="searchbar"><input id="search" type="search" placeholder="Buscar em todas as colunas…" autocomplete="off"></div>
+ <div id="searchbar"><input id="search" type="search" placeholder="Buscar em todas as colunas…" autocomplete="off">
+  <div id="catpills" aria-label="Filtrar por categoria"></div></div>
 </header>
 <main>
  <nav class="tabs" id="tabs"></nav>
@@ -192,6 +239,37 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
 #printarea{display:none;font-family:Georgia,serif;line-height:1.6;padding:10px}
 #printarea img{max-width:286px;max-height:286px}
 #printarea table{border-collapse:collapse}#printarea td,#printarea th{border:1px solid #999;padding:5px 9px}
+
+/* ===== Versão 31: barra da nota igual à do Notandro ===== */
+#notebar{flex-wrap:nowrap;max-width:100%}
+.nbtn{flex:none}
+#ntarefa{width:auto;min-width:0;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;font-size:15px;font-weight:750;white-space:nowrap}
+#notetitle{font-size:24px;color:var(--ink);font-weight:800;margin-bottom:12px;outline:none;line-height:1.25;word-wrap:break-word}
+#notetitle:empty:before{content:"Título do cartão";color:#a8b5c1}
+#notetitle[contenteditable="true"]{border-bottom:2px dashed var(--line);padding-bottom:6px}
+#notecontent{font-size:19px}
+@media(max-width:640px){
+ header{padding:10px 12px}
+ .brand{font-size:20px}
+ #notebar{gap:1px;padding:6px 4px;justify-content:space-between}
+ #notebar .sp{display:none}
+ #notebar .nbtn{min-width:40px;width:40px;height:42px;padding:0;font-size:19px;border-radius:11px}
+ #notebar .nbtn.circled{width:40px}
+ #notebar #ntarefa{width:auto;min-width:60px;padding:0 10px;font-size:15px;border-radius:999px}
+ #saved{position:absolute;top:60px;right:10px;z-index:6;min-width:0;background:#e8f5e9;padding:3px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.14);pointer-events:none}
+ #saved:empty{display:none}
+ #fmtbar{flex-wrap:wrap;overflow-x:visible;gap:2px;padding:6px}
+ #fmtbar .nbtn{min-width:40px;width:40px;height:42px;padding:0}
+ #nfontfamily{height:42px;max-width:118px}
+ #exportbar{flex-wrap:wrap}
+ #exportbar .hint{flex-basis:100%}
+}
+@media(max-width:359px){
+ #notebar{gap:0;padding:6px 2px}
+ #notebar .nbtn{min-width:36px;width:36px}
+ #notebar .nbtn.circled{width:36px}
+ #notebar #ntarefa{min-width:54px;padding:0 8px;font-size:14px}
+}
 </style>
 
 <div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
@@ -202,8 +280,9 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
   <button class="nbtn circled" id="nback" title="Voltar">←</button>
   <button class="nbtn" id="nfmt" title="Formatação de texto">A</button>
   <button class="nbtn" id="nundo" title="Desfazer">↩</button>
+  <button class="nbtn" id="nredo" title="Refazer">↪</button>
   <div class="sp"></div>
-  <button class="nbtn" id="nimg" title="Inserir imagem">🖼</button>
+  <button class="nbtn" id="ntarefa" title="Abrir os detalhes do cartão">Tarefa</button>
   <div class="sp"></div>
   <span id="saved"></span>
   <button class="nbtn" id="nfull" title="Ler em tela cheia">⛶</button>
@@ -215,11 +294,26 @@ details.opt summary{font-weight:700;color:var(--navy);cursor:pointer;padding:6px
   <button class="nbtn" data-cmd="italic" title="Itálico"><i>I</i></button>
   <button class="nbtn" data-cmd="underline" title="Sublinhado"><u>U</u></button>
   <button class="nbtn" data-cmd="strikeThrough" title="Tachado"><s>S</s></button>
+  <button class="nbtn" id="nimg" title="Inserir imagem">🖼</button>
   <button class="nbtn" id="nfontplus" title="Aumentar a letra do trecho selecionado" style="font-size:19px;font-weight:700">A+</button>
   <button class="nbtn" id="nfontminus" title="Diminuir a letra do trecho selecionado" style="font-size:19px;font-weight:700">A−</button>
+  <select id="nfontfamily" title="Fonte do trecho selecionado (ou da nota inteira)">
+   <option value="">Fonte</option>
+   <option value="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">Padrão</option>
+   <option value="Arial,Helvetica,sans-serif">Arial</option>
+   <option value="Calibri,'Segoe UI',Arial,sans-serif">Calibri</option>
+   <option value="Georgia,'Times New Roman',serif">Georgia</option>
+   <option value="'Courier New',Courier,monospace">Courier New</option>
+  </select>
   <button class="nbtn hl-y" id="hly" title="Destaque amarelo">A</button>
   <button class="nbtn hl-b" id="hlb" title="Destaque azul">A</button>
-  <button class="nbtn" data-cmd="insertUnorderedList" title="Lista com marcadores">☰</button>
+  <button class="nbtn hl-p" id="hlp" title="Destaque rosa claro">A</button>
+  <button class="nbtn" data-cmd="justifyLeft" title="Alinhar à esquerda">⇤</button>
+  <button class="nbtn" data-cmd="justifyCenter" title="Centralizar">↔</button>
+  <button class="nbtn" data-cmd="justifyRight" title="Alinhar à direita">⇥</button>
+  <button class="nbtn" data-cmd="justifyFull" title="Justificar">☰</button>
+  <button class="nbtn" id="nlink" title="Inserir hiperlink">🔗</button>
+  <button class="nbtn" data-cmd="insertUnorderedList" title="Lista com marcadores">•☰</button>
   <button class="nbtn" id="ncheck" title="Caixa de seleção">☑</button>
   <button class="nbtn" id="nerase" title="Limpar formatação do trecho selecionado">⌫</button>
  </div>
@@ -252,13 +346,13 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const strip=h=>{const d=document.createElement("div");d.innerHTML=(h||"").replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi," ");return d.textContent.replace(/\s+/g," ").trim()};
 let state={cards:[],columns:JSON.parse(JSON.stringify(DEFAULT_COLS)),updatedAt:0};
-let activeCol="imediato",query="";
+let activeCol="imediato",query="",queryCat="";
 
 
 function seed(){
  const t=new Date(),iso=d=>d.toISOString().slice(0,10);
  return[
-  {id:uid(),title:"Exemplo: tarefa em andamento",note:"<p>Cartão de <b>exemplo</b> — pode apagar.</p><p><br></p><p><b>COMO USAR</b></p><p>Toque no cartão para ver os detalhes e no ícone da nota para abrir a nota em tela cheia. As setinhas ‹ › movem o cartão para a coluna vizinha; no celular, toque e segure para arrastar.</p>",col:"imediato",due:iso(t),time:"",rec:"",prio:"alta",cat:"Exemplo",created:Date.now()},
+  {id:uid(),title:"Exemplo: tarefa em andamento",note:"<p>Cartão de <b>exemplo</b> — pode apagar.</p><p><br></p><p><b>COMO USAR</b></p><p>Toque no cartão para abrir a nota em tela cheia. A pílula <b>Tarefa</b> no cartão (e dentro da nota) abre os detalhes: prioridade, lembrete, categoria e coluna. As setinhas ‹ › movem o cartão para a coluna vizinha; no celular, toque e segure para arrastar.</p>",col:"imediato",due:iso(t),time:"",rec:"",prio:"alta",cat:"Exemplo",created:Date.now()},
   {id:uid(),title:"Exemplo: tarefa da lista",note:"<p>Outro cartão de exemplo, na coluna Tarefas. Edite, mova ou apague à vontade.</p>",col:"tarefas",due:"",time:"",rec:"",prio:"media",cat:"Exemplo",created:Date.now()},
   {id:uid(),title:"Exemplo: anotação guardada",note:"<p>Na coluna <b>Notas</b> ficam anotações: só título e texto, sem cobrança. Lembrete só se você configurar um.</p>",col:"notas",due:"",time:"",rec:"",prio:"",cat:"Exemplo",created:Date.now()}];
 }
@@ -332,12 +426,24 @@ function dueLabel(c){
  return s+(c.time?" · "+c.time:"");
 }
 function visible(c){
+ if(queryCat&&norm(c.cat||"")!==norm(queryCat))return false;
  if(query){const hay=norm(c.title+" "+strip(c.note)+" "+(c.cat||""));
   if(!hay.includes(norm(query)))return false}
  return true;
 }
+function renderCatPills(){
+ const cats=[...new Set(state.cards.map(c=>(c.cat||"").trim()).filter(Boolean))]
+  .sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const box=$("#catpills");
+ box.innerHTML=cats.map(cat=>`<button class="catpill ${norm(cat)===norm(queryCat)?"on":""}" data-catpill="${esc(cat)}" title="Filtrar pela categoria ${esc(cat)}">${esc(cat)}</button>`).join("");
+ box.classList.toggle("open",$("#searchbar").classList.contains("open")&&cats.length>0);
+ box.querySelectorAll("[data-catpill]").forEach(b=>b.onclick=()=>{
+  queryCat=norm(queryCat)===norm(b.dataset.catpill)?"":b.dataset.catpill;
+  render();$("#search").focus()});
+}
 function render(){
- const searching=!!query;
+ const searching=!!(query||queryCat);
+ renderCatPills();
  $("#tabs").innerHTML=state.columns.map(col=>{
    const n=state.cards.filter(c=>c.col===col.id&&visible(c)).length;
    const fixed=isFixedCol(col.id);
@@ -348,6 +454,7 @@ function render(){
    /* ordem manual: a ordem dos cartões no quadro é a ordem em state.cards,
       independente de data/hora do lembrete */
    const list=state.cards.filter(c=>c.col===col.id&&visible(c));
+   if(searching&&!list.length)return""; /* busca não mostra coluna vazia */
    const show=searching||window.innerWidth>=900||activeCol===col.id;
    if(!show)return"";
    const fixed=isFixedCol(col.id);
@@ -359,22 +466,21 @@ function render(){
      ${fixed?`<span class="colname fixed" title="Coluna fixa: ${fixedWhere}">${esc(col.title)}</span>`
        :`<span class="colname">${esc(col.title)}</span>`}
      <span class="count">${list.length}</span><span class="sp"></span>
-     <button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
+     <button class="coldone" data-godone="1" title="Ir para a coluna Concluídas" aria-label="Ir para a coluna Concluídas">✓</button><button class="colplus" data-new="${esc(col.id)}" title="Novo cartão em ${esc(col.title)}">+</button>${fixed?"":`<button class="colplus" data-colopts="${esc(col.id)}" title="Opções da coluna ${esc(col.title)} (renomear/excluir)">⋯</button>`}
     </div>
     <div class="cards" data-cards="${esc(col.id)}">${list.length?list.map(cardHtml).join(""):`<div class="empty">Nada aqui${searching?" para essa busca":""}.<br>Arraste um cartão para cá.</div>`}</div></div>`;
- }).join("");
+ }).join("")||`<div class="empty">Nenhum cartão encontrado${queryCat?' na categoria “'+esc(queryCat)+'”':""}${query?' para “'+esc(query)+'”':""}.</div>`;
  bindBoard();
 }
 function cardHtml(c){
  const prev=strip(c.note);
  const rec={uteis:"Dias úteis",diaria:"Diária",semanal:"Semanal",mensal:"Mensal"}[c.rec];
  const over=c.due&&c.due<todayStr()&&c.col!=="feito"&&c.col!=="concluidas";
- const hasNote=!!(prev||/<(img|input|table)[\s>]/i.test(c.note||""));
  const ci=state.columns.findIndex(x=>x.id===c.col);
  const leftOff=ci<=0,rightOff=ci<0||ci>=state.columns.length-1;
- return`<article class="card p-${c.prio||""} ${(c.col==="feito"||c.col==="concluidas")?"done":""}" data-id="${c.id}" title="Arraste para mover (no celular, toque e segure)">
-  <div class="cardtools">${hasNote?`<button class="cardnote" data-note="${esc(c.id)}" title="Abrir a nota" aria-label="Abrir a nota de ${esc(c.title)}">🗒 Nota</button>`:""}</div>
-  <h3>${esc(c.title)}</h3>${prev?`<div class="preview">${esc(prev)}</div>`:""}
+ return`<article class="card p-${c.prio||""} ${(c.col==="feito"||c.col==="concluidas")?"done":""}" data-id="${c.id}" title="Toque para abrir a nota · arraste para mover (no celular, toque e segure)">
+  <div class="cardtools"><button class="cardnote" data-tarefa="${esc(c.id)}" title="Abrir os detalhes do cartão" aria-label="Abrir os detalhes de ${esc(c.title||"cartão sem título")}">Tarefa</button></div>
+  <h3>${esc(c.title||"Sem título")}</h3>${prev?`<div class="preview">${esc(prev)}</div>`:""}
   <div class="tagsrow">
    <button class="movearrow ${leftOff?"off":""}" data-move="-1" data-card="${esc(c.id)}" title="Mover para a coluna anterior" aria-label="Mover ${esc(c.title)} para a coluna anterior" ${leftOff?"disabled":""}>‹</button>
    <div class="tags">
@@ -415,13 +521,32 @@ function bindBoard(){
    startDrag(e,"col",el.dataset.colhandle,el.closest("[data-colwrap]"))));
  document.querySelectorAll(".card").forEach(el=>{
   el.addEventListener("pointerdown",e=>startDrag(e,"card",el.dataset.id,el));
-  el.onclick=()=>{if(Date.now()<suppressClickUntil)return;openDetails(el.dataset.id)};
+  el.onclick=()=>{if(Date.now()<suppressClickUntil)return;openNote(el.dataset.id,null)};
  });
- document.querySelectorAll("[data-note]").forEach(b=>{
+ document.querySelectorAll("[data-tarefa]").forEach(b=>{
   b.addEventListener("pointerdown",e=>e.stopPropagation());
   b.onclick=e=>{e.stopPropagation();
-   if(Date.now()<suppressClickUntil)return;openNote(b.dataset.note,null)};
+   if(Date.now()<suppressClickUntil)return;openDetails(b.dataset.tarefa)};
  });
+ document.querySelectorAll("[data-godone]").forEach(b=>{
+  b.addEventListener("pointerdown",e=>e.stopPropagation());
+  b.onclick=e=>{e.stopPropagation();goConcluidas()};
+ });
+}
+
+/* Botão verde ✓ da linha da coluna: leva para a coluna Concluídas
+   (não conclui cartão nenhum). Limpa a busca, senão a coluna pode
+   estar fora dos resultados. */
+function goConcluidas(){
+ if(query||queryCat){query="";queryCat="";$("#search").value="";
+  $("#searchbar").classList.remove("open")}
+ activeCol="concluidas";render();
+ if(window.innerWidth>=900){
+  const board=$("#board"),col=document.querySelector('[data-colwrap="concluidas"]');
+  if(board&&col)board.scrollTo({left:col.offsetLeft-board.offsetLeft-14,behavior:"smooth"});
+ }else{
+  const t=$("#tabs");if(t)t.scrollLeft=t.scrollWidth;
+ }
 }
 function moveCard(id,dir){
  const c=byId(id);if(!c)return;
@@ -447,7 +572,7 @@ function openColumnOptions(id){
    <button class="btn gold small" id="co-rename">✎ Renomear</button>
    <button class="btn danger small" id="co-del">Excluir coluna</button>
   </div>`;
- ov.classList.add("open");kbPush("sheet");
+ showSheet();sheetDirty=false;
  $("#co-rename").onclick=()=>startRename(id);
  $("#co-del").onclick=()=>{closeSheet();deleteColumn(id)};
 }
@@ -499,7 +624,7 @@ function startRename(colId,host){
    <button class="btn gold small" id="rn-save">Salvar</button>
    <button class="btn small" id="rn-cancel">Cancelar</button>
   </div>`;
- ov.classList.add("open");kbPush("sheet");
+ showSheet();sheetDirty=false;
  const inp=$("#rn-name");
  const save=()=>{
   const name=inp.value.trim();
@@ -532,7 +657,7 @@ function preventTouch(e){if(drag&&drag.active)e.preventDefault()}
 document.addEventListener("contextmenu",e=>{if(drag)e.preventDefault()});
 function startDrag(e,kind,id,el){
  if(drag||(e.button!==undefined&&e.button!==0))return;
- if(e.target.closest(".renameinput,.colplus,.cardnote,.movearrow"))return;
+ if(e.target.closest(".renameinput,.colplus,.coldone,.cardnote,.movearrow"))return;
  if((kind==="col"||kind==="tabcol")&&isFixedCol(id))return;
  drag={kind,id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   x:e.clientX,y:e.clientY,active:false,touch:e.pointerType!=="mouse",
@@ -563,8 +688,16 @@ function activateDrag(){
  updateDrop(drag.x,drag.y);
 }
 function autoScroll(x,y){
- if(y<72)window.scrollBy(0,-14);
- else if(y>innerHeight-72)window.scrollBy(0,14);
+ /* computador: a coluna rola por dentro; celular: a página rola */
+ const cardsEl=document.elementFromPoint(x,y)?.closest?.("[data-cards]");
+ if(cardsEl&&window.innerWidth>=900){
+  const r=cardsEl.getBoundingClientRect();
+  if(y<r.top+56)cardsEl.scrollTop-=16;
+  else if(y>r.bottom-56)cardsEl.scrollTop+=16;
+ }else{
+  if(y<72)window.scrollBy(0,-14);
+  else if(y>innerHeight-72)window.scrollBy(0,14);
+ }
  const b=$("#board"),t=$("#tabs");
  if(b&&x<56)b.scrollLeft-=16;else if(b&&x>innerWidth-56)b.scrollLeft+=16;
  if(t&&x<56)t.scrollLeft-=12;else if(t&&x>innerWidth-56)t.scrollLeft+=12;
@@ -740,10 +873,35 @@ window.addEventListener("popstate",()=>{
  else if(layer==="sheet")ov.classList.remove("open");
 });
 function closeNoteNow(){clearTimeout(saveTimer);saveNote();
+ if(noteCard&&pendingNewNote&&!noteCard.title&&!strip(noteCard.note)&&!/<img/i.test(noteCard.note||"")){
+  state.cards=state.cards.filter(x=>x.id!==noteCard.id);persist();render()}
+ pendingNewNote=false;noteDirty=false;
  $("#noteview").classList.remove("open");$("#noteview").classList.remove("full");
  const back=noteBack;noteCard=null;noteBack=null;if(back)back()}
-function closeSheet(){kbClose("sheet",()=>ov.classList.remove("open"))}
-ov.addEventListener("click",e=>{if(e.target===ov)closeSheet()});
+function closeSheet(){kbClose("sheet",()=>{ov.classList.remove("open","above");sheetDirty=false})}
+/* Abrir folha (diálogo) sempre por aqui. No mobile, a barra de
+   formatação dispara um clique sintético no pointerup que abre a
+   folha; logo em seguida chega o clique real do toque e, com o
+   overlay já cobrindo a tela, ele cai no fundo (backdrop) — era isso
+   que fazia o diálogo de hiperlink piscar e fechar na hora. O mesmo
+   risco existia no toque longo que abre as opções da pasta.
+   Proteção: o fundo só fecha se o toque COMEÇOU nele (pointerdown no
+   próprio backdrop) e se a folha já está aberta há mais de 500ms. */
+let sheetOpenedAt=0,ovDownOnBackdrop=false;
+function showSheet(above){
+ ov.classList.add("open");ov.classList.toggle("above",!!above);
+ sheetOpenedAt=Date.now();ovDownOnBackdrop=false;kbPush("sheet");
+}
+window.addEventListener("beforeunload",e=>{
+ if(pendingNewNote||noteDirty||sheetDirty){e.preventDefault();e.returnValue=""}
+});
+ov.addEventListener("pointerdown",e=>{ovDownOnBackdrop=(e.target===ov)});
+ov.addEventListener("click",e=>{
+ if(e.target!==ov)return;
+ if(!ovDownOnBackdrop)return;            /* clique do toque que abriu: ignora */
+ if(Date.now()-sheetOpenedAt<500)return; /* acabou de abrir: ignora */
+ closeSheet();
+});
 const colLabel=v=>(state.columns.find(x=>x.id===v)||{}).title||v;
 const prioLabel=p=>({alta:"Alta",media:"Média",baixa:"Baixa"}[p]||"—");
 const recLabel=r=>({uteis:"Dias úteis",diaria:"Diária",semanal:"Semanal",mensal:"Mensal"}[r]||"Não repete");
@@ -770,7 +928,7 @@ function openDetails(id){
    <button class="btn gold small" id="d-edit">✎ Editar</button>
    <button class="btn danger small" id="d-del">Apagar cartão</button>
   </div>`;
- ov.classList.add("open");kbPush("sheet");
+ showSheet();sheetDirty=false;
  $("#d-note").onclick=()=>openNote(id,()=>openDetails(id));
  const dnd=$("#d-notedel");if(dnd)dnd.onclick=()=>deleteNoteOf(c,()=>openDetails(id));
  $("#d-edit").onclick=()=>openEditor(id);
@@ -819,11 +977,14 @@ function openEditor(id,col){
    <span class="notelabel">Apagar só a nota</span>`:""}</div>
   ${prev?`<p class="hint" id="e-noteprev">${esc(prev.slice(0,90))}</p>`:""}
   ${isNote?`<details class="opt"><summary>Lembrete e demais campos (opcional)</summary>${fields}</details>`:fields}`;
- ov.classList.add("open");kbPush("sheet");
+ showSheet();sheetDirty=false;
+ sheet.querySelectorAll("input,select").forEach(el=>{
+  el.addEventListener("input",()=>sheetDirty=true);
+  el.addEventListener("change",()=>sheetDirty=true)});
  setTimeout(()=>$("#e-title").focus(),60);
  const discardNew=()=>{if(isNew||!c.title){state.cards=state.cards.filter(x=>x.id!==c.id);persist();render()}};
- $("#e-cancel").onclick=()=>{discardNew();closeSheet()};
- $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;openNote(c.id,()=>openEditor(c.id))};
+ $("#e-cancel").onclick=()=>{discardNew();sheetDirty=false;closeSheet()};
+ $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;sheetDirty=false;openNote(c.id,()=>openEditor(c.id))};
  const end=$("#e-notedel");if(end)end.onclick=()=>deleteNoteOf(c,()=>openEditor(c.id));
  $("#e-save").onclick=()=>{
   const title=$("#e-title").value.trim();
@@ -833,17 +994,18 @@ function openEditor(id,col){
    time:due?($("#e-time").value||"09:00"):"",rec:due?$("#e-rec").value:"",
    cat:$("#e-cat").value.trim()});
   if(due)c.recDay=+due.slice(8,10);else delete c.recDay;
-  activeCol=c.col;persist();render();closeSheet();toast("Cartão salvo ✓");
+  activeCol=c.col;sheetDirty=false;persist();render();closeSheet();toast("Cartão salvo ✓");
  };
  const del=$("#e-del");
- if(del)del.onclick=()=>{if(confirm("Apagar este cartão?")){
+ if(del)del.onclick=()=>{sheetDirty=false;if(confirm("Apagar este cartão?")){
   const bak=JSON.stringify(c);state.cards=state.cards.filter(x=>x.id!==c.id);
   persist();render();closeSheet();
   toast("Cartão apagado.",()=>{state.cards.push(JSON.parse(bak));persist();render()});}};
 }
 </script>
 <script>
-let noteCard=null,noteBack=null,noteEditable=false,saveTimer=null,savedRange=null;
+let noteCard=null,noteBack=null,noteEditable=false,saveTimer=null,savedRange=null,savedCaret=null,linkSnapshot=null;
+let noteDirty=false,pendingNewNote=false,sheetDirty=false;
 const nc=$("#notecontent");
 function linkify(el){
  // transforma URLs em texto puro em links clicáveis (só na leitura)
@@ -859,42 +1021,165 @@ function linkify(el){
   n.replaceWith(frag);
  });
 }
-function openNote(id,back){
+function openNote(id,back,opts){
  noteCard=byId(id);if(!noteCard)return;noteBack=back||null;
- $("#notetitle").textContent=noteCard.title||"Nota";
- nc.innerHTML=noteCard.note||"";noteUndoStack=[];
+ pendingNewNote=!!(opts&&opts.isNew);noteDirty=pendingNewNote;
+ const nt=$("#notetitle");nt.textContent=noteCard.title||"";
+ nc.innerHTML=noteCard.note||"";noteUndoStack=[];noteRedoStack=[];
  const has=strip(noteCard.note)||/<img/i.test(noteCard.note||"");
- setEditable(!has);
+ setEditable(pendingNewNote||!has);
  $("#noteview").classList.remove("full");$("#fmtbar").classList.remove("open");$("#exportbar").classList.remove("open");
  $("#saved").textContent="";
  $("#noteview").classList.add("open");kbPush("note");
- if(!has)setTimeout(()=>nc.focus(),80);
+ if(pendingNewNote)setTimeout(()=>nt.focus(),60);
+ else if(!has)setTimeout(()=>nc.focus(),60);
 }
 function setEditable(on){
  noteEditable=on;nc.contentEditable=on?"true":"false";
+ $("#notetitle").contentEditable=on?"true":"false";
  $("#nedit").classList.toggle("on",on);
  $("#nedit").title=on?"Editando":"Editar nota";
- if(!on){linkify(nc)}
+ if(on){undecorateLinks(nc)}
+ else{linkify(nc);decorateLinks(nc)}
+}
+/* Cards de link: só apresentação na leitura. O dado guardado continua
+   sendo o link; ao editar/salvar, o card volta a ser <a> comum. */
+function ytId(u){
+ const m=u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
+ return m?m[1]:null;
+}
+function jwLabel(u){
+ try{
+  const url=new URL(u),host=url.hostname.replace(/^www\./,"");
+  const seg=url.pathname.split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
+  if(host==="wol.jw.org"){
+   const bi=seg.indexOf("b");
+   if(bi>=0&&/^\d+$/.test(seg[seg.length-2]||"")&&/^\d+$/.test(seg[seg.length-1]||""))
+    return "Bíblia · livro "+seg[seg.length-2]+", capítulo "+seg[seg.length-1]+" — WOL";
+   return "Biblioteca Online (WOL)"+(seg.length?" · "+seg.slice(-2).join(" › "):"");
+  }
+  const readable=seg.filter(x=>!/^[a-z]{2}(-[a-z]{2})?$/i.test(x))
+   .map(x=>x.replace(/[-_]+/g," ").trim()).filter(Boolean);
+  if(readable.length)
+   return readable.slice(-2).map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(" › ")+" — JW.ORG";
+  return "JW.ORG";
+ }catch(e){return "JW.ORG"}
+}
+function linkCardHtml(u,label){
+ let host=u;try{host=new URL(u).hostname.replace(/^www\./,"")}catch(e){}
+ /* Rótulo dado pelo usuário (ferramenta 🔗): vira o título do card,
+    com o endereço abaixo. Guardado em data-link-label para o card
+    se desfazer na edição sem perder o texto do link. */
+ const custom=(label||"").replace(/\s+/g," ").trim();
+ const hasLabel=custom&&custom!==u;
+ const labelAttr=hasLabel?` data-link-label="${esc(custom)}"`:"";
+ const yt=ytId(u);
+ if(yt)return `<a class="linkcard yt" data-linkcard="1"${labelAttr} href="${esc(u)}" target="_blank" rel="noopener">
+   <span class="lc-thumb"><img src="https://img.youtube.com/vi/${esc(yt)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.closest('.linkcard').classList.remove('yt');this.closest('.lc-thumb').remove()"><span class="lc-play">▶</span></span>
+   <span class="lc-foot"><span class="lc-ico ytico">▶</span><span class="lc-body">
+   <span class="lc-title">${esc(hasLabel?custom:"Vídeo no YouTube")}</span><span class="lc-url">${esc(u)}</span></span></span></a>`;
+ if(/(^|\.)jw\.org$/i.test(host))
+  return `<a class="linkcard" data-linkcard="1"${labelAttr} href="${esc(u)}" target="_blank" rel="noopener">
+   <span class="lc-ico jw">JW</span><span class="lc-body">
+   <span class="lc-title">${esc(hasLabel?custom:jwLabel(u))}</span><span class="lc-url">${esc(u)}</span></span></a>`;
+ const ico=/instagram\.com$/i.test(host)?"◎":"🔗";
+ return `<a class="linkcard" data-linkcard="1"${labelAttr} href="${esc(u)}" target="_blank" rel="noopener">
+  <span class="lc-ico">${ico}</span><span class="lc-body">
+  <span class="lc-title">${esc(hasLabel?custom:host)}</span><span class="lc-url">${esc(u)}</span></span></a>`;
+}
+/* Link sozinho num bloco: exatamente um <a http(s)> e nenhum texto
+   fora dele (espaços/<br> não contam), qualquer que seja o texto
+   visível do link — URL colada ou rótulo da ferramenta 🔗. Link no
+   meio de um texto não vira card. */
+function soleLinkIn(block){
+ if(block.querySelector(".linkcard,img,input,table,ul,ol"))return null;
+ const anchors=block.querySelectorAll("a[href]");
+ if(anchors.length!==1)return null;
+ const a=anchors[0],href=a.getAttribute("href")||"";
+ if(!/^https?:\/\//i.test(href))return null;
+ const norm=t=>t.replace(/\s+/g," ").trim();
+ const label=norm(a.textContent);
+ if(!label||norm(block.textContent)!==label)return null;
+ return{href,label};
+}
+function decorateLinks(el){
+ let decorated=false;
+ el.querySelectorAll("p,div,li").forEach(p=>{
+  /* só o bloco mais interno: um <div> em volta de um <p> não duplica */
+  if(p.querySelector("p,div,li"))return;
+  const sole=soleLinkIn(p);
+  if(!sole)return;
+  p.innerHTML=linkCardHtml(sole.href,sole.label);decorated=true;
+ });
+ if(decorated)return;
+ /* nota inteira é só o link, sem parágrafo em volta */
+ const rootText=el.textContent.trim();
+ if(/^https?:\/\/[^\s]+$/.test(rootText)&&!el.querySelector("p,div,li,table,img")){
+  el.innerHTML="<p>"+linkCardHtml(rootText)+"</p>";return}
+ const sole=soleLinkIn(el);
+ if(sole&&!el.querySelector("p,div,li,table,img"))
+  el.innerHTML="<p>"+linkCardHtml(sole.href,sole.label)+"</p>";
+}
+function undecorateLinks(el){
+ el.querySelectorAll("[data-linkcard]").forEach(card=>{
+  const a=document.createElement("a");
+  a.href=card.getAttribute("href");a.target="_blank";a.rel="noopener";
+  a.textContent=card.getAttribute("data-link-label")||card.getAttribute("href");
+  card.replaceWith(a);
+ });
+}
+function cleanNoteHtml(){
+ const clone=nc.cloneNode(true);undecorateLinks(clone);return clone.innerHTML;
 }
 function saveNote(){
  if(!noteCard)return;
- noteCard.note=nc.innerHTML;persist();render();
+ noteCard.note=cleanNoteHtml();
+ noteCard.title=$("#notetitle").textContent.trim();
+ if(noteCard.title||strip(noteCard.note)||/<img/i.test(noteCard.note))pendingNewNote=false;
+ noteDirty=false;persist();render();
  $("#saved").textContent="Salvo ✓";
+ /* no celular o "Salvo ✓" é selinho flutuante: some sozinho p/ não cobrir o texto */
+ if(matchMedia("(max-width:640px)").matches)setTimeout(()=>{if($("#saved").textContent==="Salvo ✓")$("#saved").textContent=""},2500);
 }
-nc.addEventListener("input",()=>{$("#saved").textContent="…";
+nc.addEventListener("input",()=>{noteDirty=true;noteRedoStack=[];
+ $("#saved").textContent="…";
  clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,500)});
+$("#notetitle").addEventListener("input",()=>{noteDirty=true;
+ $("#saved").textContent="…";
+ clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,500)});
+$("#notetitle").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){e.preventDefault();nc.focus()}});
 document.addEventListener("keydown",e=>{
- if(noteEditable&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&String(e.key).toLowerCase()==="z"&&typeof noteUndoStack!=="undefined"&&noteUndoStack.length){
-  e.preventDefault();$("#nundo").click();
- }
+ if(!noteEditable||!(e.ctrlKey||e.metaKey))return;
+ const k=String(e.key).toLowerCase();
+ if(k==="z"&&!e.shiftKey){e.preventDefault();$("#nundo").click()}
+ else if((k==="z"&&e.shiftKey)||k==="y"){e.preventDefault();$("#nredo").click()}
 });
 document.addEventListener("selectionchange",()=>{
  const s=getSelection();
- if(s.rangeCount&&!s.isCollapsed&&nc.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();
+ if(!s.rangeCount||!nc.contains(s.anchorNode))return;
+ if(!s.isCollapsed)savedRange=s.getRangeAt(0).cloneRange();
+ else savedCaret=s.getRangeAt(0).cloneRange();
 });
+/* Fotografa a seleção/cursor no instante em que o dedo toca no 🔗,
+   antes de qualquer perda de foco/seleção no mobile. */
+document.addEventListener("pointerdown",e=>{
+ if(!e.target.closest||!e.target.closest("#nlink"))return;
+ const s=getSelection();
+ let r=null;
+ if(s.rangeCount&&nc.contains(s.anchorNode))r=s.getRangeAt(0).cloneRange();
+ else if(savedRange&&!savedRange.collapsed)r=savedRange.cloneRange();
+ else if(savedCaret)r=savedCaret.cloneRange();
+ linkSnapshot={range:r,at:Date.now()};
+},true);
 $("#nback").onclick=()=>kbClose("note",closeNoteNow);
+$("#ntarefa").onclick=()=>{
+ if(!noteCard)return;const id=noteCard.id;noteBack=null;
+ kbClose("note",()=>{closeNoteNow();openDetails(id)})};
 $("#nedit").onclick=()=>{
- if(noteEditable){clearTimeout(saveTimer);saveNote();setEditable(false);nc.blur()}
+ if(noteEditable){clearTimeout(saveTimer);saveNote();setEditable(false);
+  /* sair da edição recolhe formatação e exportação */
+  $("#fmtbar").classList.remove("open");$("#exportbar").classList.remove("open");nc.blur()}
  else{setEditable(true);nc.focus()}};
 
 $("#nfull").onclick=()=>{if(noteEditable){toast("Tela cheia é para leitura. Toque no lápis ✎ para sair da edição.");return}$("#noteview").classList.add("full")};
@@ -903,13 +1188,233 @@ $("#nfmt").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  $("#fmtbar").classList.toggle("open")};
 $("#nexport").onclick=()=>{$("#exportbar").classList.toggle("open")};
+function downloadFile(name,blob){
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},400);
+}
+function noteFileName(ext){
+ const base=(noteCard&&noteCard.title||"nota").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"").replace(/[^\w-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"nota";
+ return base+"."+ext;
+}
+function notePlainText(){
+ const d=document.createElement("div");d.innerHTML=cleanNoteHtml();
+ d.querySelectorAll("br").forEach(br=>br.replaceWith("\n"));
+ d.querySelectorAll("p,div,li,tr").forEach(el=>el.append("\n"));
+ return ((noteCard.title||"Sem título")+"\n\n"+d.textContent)
+  .replace(/\n{3,}/g,"\n\n").trim()+"\n";
+}
+$("#exp-txt").onclick=()=>{if(!noteCard)return;saveNote();
+ downloadFile(noteFileName("txt"),new Blob([notePlainText()],{type:"text/plain;charset=utf-8"}));
+ toast("TXT exportado ✓")};
+/* RTF-CONVERTER-START */
+/* Conversor HTML -> RTF fiel à nota: lê tags (<b>, <i>...) E estilos
+   inline (span com font-weight/background/font-family/font-size...),
+   que é como o editor guarda boa parte da formatação. Imagens não são
+   embutidas: viram o marcador [imagem] no lugar. */
+function rtfEscText(t){
+ let out="";
+ for(const ch of String(t)){
+  const cp=ch.codePointAt(0);
+  if(ch==="\\")out+="\\\\";
+  else if(ch==="{")out+="\\{";
+  else if(ch==="}")out+="\\}";
+  else if(ch==="\n"||ch==="\r")out+=" ";
+  else if(ch==="\t")out+="\\tab ";
+  else if(cp<32)continue;
+  else if(cp<128)out+=ch;
+  else if(cp<=65535)out+="\\u"+(cp>32767?cp-65536:cp)+"?";
+  else{const s=ch.charCodeAt(0),s2=ch.charCodeAt(1);
+   out+="\\u"+(s>32767?s-65536:s)+"?\\u"+(s2>32767?s2-65536:s2)+"?"}
+ }
+ return out;
+}
+function rtfDecodeEntities(t){
+ const named={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:"\u00a0",copy:"©",reg:"®",
+  hellip:"…",mdash:"—",ndash:"–",lsquo:"‘",rsquo:"’",ldquo:"“",rdquo:"”",
+  laquo:"«",raquo:"»",middot:"·",bull:"•",check:"✓"};
+ return String(t).replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g,(m,e)=>{
+  if(e[0]==="#"){const n=e[1]==="x"||e[1]==="X"?parseInt(e.slice(2),16):parseInt(e.slice(1),10);
+   return Number.isFinite(n)?String.fromCodePoint(n):m}
+  return named[e]!==undefined?named[e]:m});
+}
+function rtfParseHtml(html){
+ const root={tag:"#root",attrs:{},children:[]},stack=[root];
+ const voids=new Set(["br","img","input","hr","meta","link","col"]);
+ const re=/<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:\s+[^<>]*?)?)(\/?)>|([^<]+)/g;
+ let m;
+ while((m=re.exec(String(html||"")))){
+  if(m[5]!==undefined){stack[stack.length-1].children.push({tag:"#text",text:rtfDecodeEntities(m[5])});continue}
+  if(!m[2])continue;
+  const tag=m[2].toLowerCase();
+  if(m[1]){for(let i=stack.length-1;i>0;i--){if(stack[i].tag===tag){stack.length=i;break}}continue}
+  const attrs={};
+  const are=/([a-zA-Z-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;let am;
+  while((am=are.exec(m[3]||"")))attrs[am[1].toLowerCase()]=rtfDecodeEntities(am[2]??am[3]??am[4]??"");
+  const node={tag,attrs,children:[]};
+  stack[stack.length-1].children.push(node);
+  if(!voids.has(tag)&&m[4]!=="/")stack.push(node);
+ }
+ return root;
+}
+function rtfParseStyle(s){
+ const out={};
+ String(s||"").split(";").forEach(part=>{
+  const i=part.indexOf(":");if(i<0)return;
+  out[part.slice(0,i).trim().toLowerCase()]=part.slice(i+1).trim();
+ });
+ return out;
+}
+function rtfParseColor(v){
+ if(!v)return null;v=String(v).trim().toLowerCase();
+ const named={black:[0,0,0],white:[255,255,255],red:[255,0,0],blue:[0,0,255],
+  yellow:[255,255,0],pink:[255,192,203],gray:[128,128,128],grey:[128,128,128],
+  green:[0,128,0],purple:[128,0,128],orange:[255,165,0],transparent:null};
+ if(v in named)return named[v];
+ let m=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+ if(m){let h=m[1];if(h.length===3)h=h.split("").map(c=>c+c).join("");
+  return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+ m=v.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+ if(m)return[+m[1],+m[2],+m[3]];
+ return null;
+}
+function noteHtmlToRtf(html,title){
+ const fonts=[],fontIdx=new Map(),colors=[],colorIdx=new Map();
+ const regFont=name=>{
+  name=String(name||"Arial").replace(/["']/g,"").trim()||"Arial";
+  const low=name.toLowerCase();
+  if(["system-ui","-apple-system","segoe ui","roboto","helvetica","sans-serif","sans"].includes(low))name="Arial";
+  else if(["serif","times","times new roman"].includes(low))name="Georgia";
+  else if(["monospace","courier"].includes(low))name="Courier New";
+  else if(low==="arial")name="Arial";
+  else if(low==="calibri")name="Calibri";
+  else if(low==="georgia")name="Georgia";
+  else if(low==="courier new")name="Courier New";
+  if(!fontIdx.has(name)){fontIdx.set(name,fonts.length);fonts.push(name)}
+  return fontIdx.get(name);
+ };
+ const regColor=rgb=>{
+  if(!rgb)return 0;
+  const key=rgb.join(",");
+  if(!colorIdx.has(key)){colors.push(rgb);colorIdx.set(key,colors.length)} /* 1-based: 0 = automático */
+  return colorIdx.get(key);
+ };
+ const BLACK=regColor([33,33,33]),LINKBLUE=regColor([8,58,102]);
+ regFont("Arial");
+ const base={bold:false,italic:false,under:false,strike:false,font:"Arial",px:19,color:BLACK,bg:0,align:"left",pre:false};
+ const charCtl=c=>"\\f"+regFont(c.font)+"\\fs"+Math.max(8,Math.round(c.px*1.5))+
+  (c.bold?"\\b":"\\b0")+(c.italic?"\\i":"\\i0")+(c.under?"\\ul":"\\ulnone")+
+  (c.strike?"\\strike":"\\strike0")+"\\cf"+c.color+"\\chcbpat"+c.bg+"\\cb"+c.bg+" ";
+ const alignCtl=a=>({left:"\\ql",center:"\\qc",right:"\\qr",justify:"\\qj"}[a]||"\\ql");
+ function ctxFor(node,ctx){
+  const c={...ctx},st=rtfParseStyle(node.attrs.style),tag=node.tag;
+  if(tag==="b"||tag==="strong")c.bold=true;
+  if(tag==="i"||tag==="em")c.italic=true;
+  if(tag==="u")c.under=true;
+  if(tag==="s"||tag==="strike"||tag==="del")c.strike=true;
+  if(tag==="pre"||tag==="code")c.pre=true;
+  if(/^h[1-6]$/.test(tag)){c.bold=true;c.px=[30,26,23,21,19,19][+tag[1]-1]}
+  if(st["font-weight"]){const w=st["font-weight"].toLowerCase();
+   c.bold=w==="bold"||w==="bolder"||parseInt(w)>=600}
+  if(st["font-style"])c.italic=/italic|oblique/.test(st["font-style"].toLowerCase());
+  const deco=((st["text-decoration"]||"")+" "+(st["text-decoration-line"]||"")).toLowerCase();
+  if(/underline/.test(deco))c.under=true;
+  if(/line-through/.test(deco))c.strike=true;
+  if(deco.trim()==="none"){c.under=false;c.strike=false}
+  if(st["font-family"])c.font=st["font-family"].split(",")[0];
+  if(node.attrs.face)c.font=node.attrs.face.split(",")[0];
+  const fs=(st["font-size"]||"").toLowerCase();
+  if(fs){const n=parseFloat(fs);
+   if(/px$/.test(fs))c.px=n;
+   else if(/pt$/.test(fs))c.px=n/0.75;
+   else if(/rem$/.test(fs))c.px=n*19;
+   else if(/em$/.test(fs)||/%$/.test(fs))c.px=ctx.px*(/%$/.test(fs)?n/100:n);
+   else if(n)c.px=n}
+  if(node.attrs.size&&tag==="font"){const n=parseInt(node.attrs.size);
+   if(n>=1&&n<=7)c.px=[12,14,17,19,23,30,36][n-1]}
+  const col=rtfParseColor(st.color||node.attrs.color);
+  if(col)c.color=regColor(col);
+  const bg=rtfParseColor(st["background-color"]||st.background||node.attrs.bgcolor);
+  if(bg)c.bg=regColor(bg);
+  if(tag==="mark"&&!bg)c.bg=regColor([255,245,157]);
+  const ta=(st["text-align"]||node.attrs.align||"").toLowerCase();
+  if(ta&&/^(left|center|right|justify)$/.test(ta))c.align=ta;
+  return c;
+ }
+ const blocks=new Set(["p","div","li","tr","h1","h2","h3","h4","h5","h6","blockquote","pre","section","article"]);
+ function walk(node,ctx,list){
+  if(node.tag==="#text"){
+   const t=ctx.pre?node.text:node.text.replace(/\s+/g," ");
+   return ctx.pre?t.split("\n").map(rtfEscText).join("\\line "):rtfEscText(t);
+  }
+  const tag=node.tag;
+  if(tag==="script"||tag==="style"||tag==="head")return"";
+  const c=ctxFor(node,ctx);
+  if(tag==="br")return"\\line ";
+  if(tag==="hr")return"\\pard"+alignCtl(c.align)+"\\par ";
+  if(tag==="img")return"{\\i "+rtfEscText("[imagem]")+"} ";
+  if(tag==="input"){
+   if((node.attrs.type||"").toLowerCase()==="checkbox")
+    return rtfEscText(("checked" in node.attrs)?"☑ ":"☐ ");
+   return"";
+  }
+  if(tag==="a"){
+   const href=(node.attrs.href||"").trim();
+   const inner=node.children.map(ch=>walk(ch,{...c,under:true,color:LINKBLUE},list)).join("")||rtfEscText(href);
+   if(!/^https?:\/\//i.test(href))return "{"+charCtl(c)+inner+"}";
+   const url=href.replace(/\\/g,"\\\\").replace(/"/g,'\\"');
+   return "{\\field{\\*\\fldinst HYPERLINK \""+url+"\"}{\\fldrslt {"+
+    charCtl({...c,under:true,color:LINKBLUE})+inner+"}}}";
+  }
+  if(tag==="ul"||tag==="ol"){
+   const inner={type:tag,depth:(list?list.depth+1:1),n:0};
+   return node.children.map(ch=>walk(ch,c,inner)).join("");
+  }
+  if(tag==="table")return node.children.map(ch=>walk(ch,c,list)).join("");
+  if(tag==="td"||tag==="th"){
+   const inner=node.children.map(ch=>walk(ch,c,list)).join("");
+   return "{"+charCtl(c)+inner+"}\\tab ";
+  }
+  if(blocks.has(tag)){
+   let prefix="";
+   const depth=list?list.depth:0;
+   if(tag==="li"&&list){
+    prefix=list.type==="ol"?rtfEscText((++list.n)+". "):rtfEscText("• ");
+   }
+   const inner=node.children.map(ch=>walk(ch,c,list)).join("");
+   const indent=tag==="li"&&depth?"\\li"+(360*depth)+"\\fi-360":"";
+   return "\\pard"+alignCtl(c.align)+indent+" {"+charCtl(c)+prefix+inner+"}\\par ";
+  }
+  const inner=node.children.map(ch=>walk(ch,c,list)).join("");
+  if(!inner)return"";
+  return "{"+charCtl(c)+inner+"}";
+ }
+ const root=rtfParseHtml(html);
+ const body=root.children.map(ch=>walk(ch,base,null)).join("");
+ const fontTbl="{\\fonttbl"+fonts.map((f,i)=>{
+  const fam=/courier/i.test(f)?"\\fmodern":/georgia|times|serif/i.test(f)?"\\froman":"\\fswiss";
+  return "{\\f"+i+fam+"\\fcharset0 "+f+";}"}).join("")+"}";
+ const colorTbl="{\\colortbl;"+colors.map(rgb=>"\\red"+rgb[0]+"\\green"+rgb[1]+"\\blue"+rgb[2]+";").join("")+"}";
+ const titleRtf="\\pard\\ql {\\f0\\fs36\\b\\cf"+BLACK+" "+rtfEscText(title||"Sem título")+"}\\par\\par ";
+ return "{\\rtf1\\ansi\\ansicpg1252\\deff0"+fontTbl+colorTbl+
+  "\\viewkind4\\uc1 "+titleRtf+"\\pard\\ql "+charCtl(base)+body+"}";
+}
+/* RTF-CONVERTER-END */
+$("#exp-rtf").onclick=()=>{if(!noteCard)return;saveNote();
+ const rtf=noteHtmlToRtf(cleanNoteHtml(),noteCard.title||"Sem título");
+ downloadFile(noteFileName("rtf"),new Blob([rtf],{type:"application/rtf"}));
+ toast("RTF exportado ✓")};
+$("#exp-pdf").onclick=()=>{if(!noteCard)return;saveNote();
+ $("#printarea").innerHTML="<h1>"+esc(noteCard.title||"Sem título")+"</h1>"+cleanNoteHtml();
+ window.print()};
 
 /* Mantém a tela da nota dentro da área visível acima do teclado */
 (function(){const nv=$("#noteview");function fit(){if(!window.visualViewport)return;const vv=visualViewport;nv.style.height=vv.height+"px";nv.style.transform="translateY("+vv.offsetTop+"px)"}
 if(window.visualViewport){visualViewport.addEventListener("resize",fit);visualViewport.addEventListener("scroll",fit)}fit()})();
 /* Tocar nos botões da barra não pode roubar o foco da nota
    (senão o teclado e a barra de edição recolhem a cada toque). */
-document.querySelectorAll("#fmtbar button,#nundo,#nfmt").forEach(b=>{
+document.querySelectorAll("#fmtbar button,#nundo,#nredo,#nfmt").forEach(b=>{
  b.tabIndex=-1;
  let suppressUntil=0;
  b.addEventListener("pointerdown",e=>e.preventDefault());
@@ -923,14 +1428,24 @@ document.querySelectorAll("#fmtbar button,#nundo,#nfmt").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
 });
 $("#nundo").addEventListener("mousedown",e=>e.preventDefault());
-let noteUndoStack=[];
-function pushNoteUndo(){noteUndoStack.push(nc.innerHTML);if(noteUndoStack.length>50)noteUndoStack.shift()}
+$("#nredo").addEventListener("mousedown",e=>e.preventDefault());
+let noteUndoStack=[],noteRedoStack=[];
+function pushNoteUndo(){noteUndoStack.push(cleanNoteHtml());
+ if(noteUndoStack.length>80)noteUndoStack.shift();noteRedoStack=[]}
 $("#nundo").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  const fmtOpen=$("#fmtbar").classList.contains("open");
- if(noteUndoStack.length){nc.innerHTML=noteUndoStack.pop()}else document.execCommand("undo");
+ if(noteUndoStack.length){noteRedoStack.push(cleanNoteHtml());nc.innerHTML=noteUndoStack.pop()}
+ else document.execCommand("undo");
  if(fmtOpen)$("#fmtbar").classList.add("open");
- saveNote()};
+ noteDirty=true;saveNote()};
+$("#nredo").onclick=()=>{
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
+ const fmtOpen=$("#fmtbar").classList.contains("open");
+ if(noteRedoStack.length){noteUndoStack.push(cleanNoteHtml());nc.innerHTML=noteRedoStack.pop()}
+ else document.execCommand("redo");
+ if(fmtOpen)$("#fmtbar").classList.add("open");
+ noteDirty=true;saveNote()};
 function restoreSelection(){
  const s=getSelection();
  if((!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode))&&savedRange&&!savedRange.collapsed){
@@ -940,16 +1455,16 @@ function restoreSelection(){
 }
 /* A+ / A−: aumenta/diminui a letra em passos de 2px (12px a 40px).
    Com trecho selecionado, vale só para ele; sem seleção, vale para a nota
-   inteira. O tamanho atual é lido do trecho/bloco (padrão da nota: 17.5px).
+   inteira. O tamanho atual é lido do trecho/bloco (padrão da nota: 19px).
    Cada toque guarda um retrato na pilha manual, então o ↩ (e Ctrl+Z)
    desfaz passo a passo. */
 function currentFontPx(node){
  let el=node&&node.nodeType===1?node:(node?node.parentElement:null);
  while(el&&el!==nc){
-  if(el.style&&el.style.fontSize)return parseFloat(el.style.fontSize)||17.5;
+  if(el.style&&el.style.fontSize)return parseFloat(el.style.fontSize)||19;
   el=el.parentElement;
  }
- return 17.5;
+ return 19;
 }
 function stepFontSize(delta){
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
@@ -991,30 +1506,159 @@ $("#nfontplus").onclick=()=>stepFontSize(2);
 $("#nfontminus").onclick=()=>stepFontSize(-2);
 document.querySelectorAll("#fmtbar [data-cmd]").forEach(b=>{
  b.addEventListener("mousedown",e=>e.preventDefault());
- b.onclick=()=>{document.execCommand(b.dataset.cmd);saveNote()}});
+ b.onclick=()=>{restoreSelection();pushNoteUndo();
+  document.execCommand(b.dataset.cmd);noteDirty=true;saveNote()}});
 function highlight(color){
  restoreSelection();
  const s=getSelection();
  if(!s.rangeCount||s.isCollapsed){toast("Selecione o trecho para destacar.");return}
- document.execCommand("styleWithCSS",false,true);document.execCommand("hiliteColor",false,color);saveNote();
+ pushNoteUndo();
+ document.execCommand("styleWithCSS",false,true);document.execCommand("hiliteColor",false,color);noteDirty=true;saveNote();
 }
 $("#hly").addEventListener("mousedown",e=>e.preventDefault());
 $("#hlb").addEventListener("mousedown",e=>e.preventDefault());
 $("#hly").onclick=()=>highlight("#fff59d");
 $("#hlb").onclick=()=>highlight("#bbdefb");
+$("#hlp").addEventListener("mousedown",e=>e.preventDefault());
+$("#hlp").onclick=()=>highlight("#f8bbd0");
 $("#ncheck").addEventListener("mousedown",e=>e.preventDefault());
-$("#ncheck").onclick=()=>{
+$("#ncheck").onclick=()=>{pushNoteUndo();
  document.execCommand("insertHTML",false,'<div><input type="checkbox"> </div>');
- saveNote()};
+ noteDirty=true;saveNote()};
 $("#nerase").addEventListener("mousedown",e=>e.preventDefault());
 $("#nerase").onclick=()=>{
  restoreSelection();
  const s=getSelection();
  if(!s.rangeCount||s.isCollapsed||!nc.contains(s.anchorNode)){
   toast("Selecione o texto formatado e toque na borracha.");return}
+ pushNoteUndo();
  document.execCommand("removeFormat");
  document.execCommand("unlink");
- saveNote();toast("Formatação limpa ✓")};
+ noteDirty=true;saveNote();toast("Formatação limpa ✓")};
+/* Fonte: seleção ou nota inteira, como o A+/A− */
+function applyFontFamily(family){
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
+ restoreSelection();
+ const sel=getSelection();
+ const hasSel=sel.rangeCount&&!sel.isCollapsed&&nc.contains(sel.anchorNode);
+ pushNoteUndo();
+ if(hasSel){
+  const r=sel.getRangeAt(0);
+  const only=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:null;
+  if(only&&only.tagName==="SPAN"&&r.toString()===only.textContent){
+   only.style.fontFamily=family;noteDirty=true;saveNote();return;
+  }
+  const span=document.createElement("span");span.style.fontFamily=family;
+  try{r.surroundContents(span)}catch(e){span.appendChild(r.extractContents());r.insertNode(span)}
+  sel.removeAllRanges();const nr=document.createRange();
+  nr.selectNodeContents(span);sel.addRange(nr);
+ }else{
+  let wrap=nc.children.length===1&&nc.firstElementChild.tagName==="SPAN"&&nc.firstElementChild.dataset.kbFontWrap?nc.firstElementChild:null;
+  if(!wrap){
+   wrap=document.createElement("span");wrap.dataset.kbFontWrap="1";wrap.style.display="block";
+   while(nc.firstChild)wrap.appendChild(nc.firstChild);
+   nc.appendChild(wrap);
+  }
+  wrap.style.fontFamily=family;
+ }
+ noteDirty=true;saveNote();
+}
+$("#nfontfamily").addEventListener("change",e=>{
+ const v=e.target.value;e.target.value="";
+ if(v)applyFontFamily(v)});
+/* Hiperlink: trecho/parágrafo selecionado vira link; sem seleção, insere.
+   No mobile o execCommand("createLink"/"insertHTML") falha depois que o
+   foco vai para o diálogo, então a aplicação é manual, sobre o Range
+   fotografado no toque no botão (linkSnapshot). */
+$("#nlink").addEventListener("mousedown",e=>e.preventDefault());
+$("#nlink").onclick=()=>{
+ if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
+ const fmtWasOpen=$("#fmtbar").classList.contains("open");
+ let range=null;
+ if(linkSnapshot&&Date.now()-linkSnapshot.at<3000)range=linkSnapshot.range;
+ if(!range){
+  const sel=getSelection();
+  if(sel.rangeCount&&nc.contains(sel.anchorNode))range=sel.getRangeAt(0).cloneRange();
+  else if(savedRange&&!savedRange.collapsed)range=savedRange.cloneRange();
+  else if(savedCaret)range=savedCaret.cloneRange();
+ }
+ if(range&&!(range.startContainer.isConnected&&nc.contains(range.commonAncestorContainer)))range=null;
+ const selText=range?range.toString().trim():"";
+ let anchor=null;
+ if(range){let n=range.commonAncestorContainer;
+  anchor=(n.nodeType===1?n:n.parentElement)?.closest?.("a")||null;
+  if(anchor&&!nc.contains(anchor))anchor=null}
+ sheet.innerHTML=`<button type="button" class="x" onclick="closeSheet()">✕</button>
+  <h2>${anchor?"Editar hiperlink":"Inserir hiperlink"}</h2>
+  ${selText?`<p class="hint">O trecho selecionado vira o link: “${esc(selText.slice(0,90))}”</p>`
+    :`<p class="hint">Sem seleção: o link entra onde o cursor está. Sozinho num parágrafo, ele vira um card na leitura.</p>`}
+  <label class="f" for="lk-url">Endereço (URL)</label>
+  <input class="t" id="lk-url" type="text" inputmode="url" placeholder="https://…" value="${esc(anchor?anchor.getAttribute("href"):"")}" autocomplete="off" autocapitalize="none" spellcheck="false">
+  ${selText?"":`<label class="f" for="lk-text">Texto do link (opcional)</label>
+  <input class="t" id="lk-text" placeholder="Se vazio, entra o próprio endereço" autocomplete="off">`}
+  <div class="row">
+   <button type="button" class="btn gold small" id="lk-save">${anchor?"Salvar link":"Inserir link"}</button>
+   ${anchor?`<button type="button" class="btn danger small" id="lk-remove">Remover link</button>`:""}
+   <button type="button" class="btn ghost small" id="lk-cancel">Cancelar</button>
+  </div>`;
+ showSheet(true);sheetDirty=false;
+ const inp=$("#lk-url");
+ inp.addEventListener("input",()=>sheetDirty=true);
+ const finish=()=>{ /* volta para a nota, barra de formatação como estava */
+  if(fmtWasOpen)$("#fmtbar").classList.add("open");
+  nc.focus({preventScroll:true});
+ };
+ const restoreRange=()=>{finish();
+  if(range&&range.startContainer.isConnected){
+   const s=getSelection();s.removeAllRanges();s.addRange(range.cloneRange())}};
+ $("#lk-cancel").onclick=()=>{closeSheet();restoreRange()};
+ const rm=$("#lk-remove");
+ if(rm)rm.onclick=()=>{pushNoteUndo();
+  const parent=anchor.parentNode;
+  while(anchor.firstChild)parent.insertBefore(anchor.firstChild,anchor);
+  anchor.remove();parent.normalize();
+  noteDirty=true;saveNote();closeSheet();finish();
+  toast("Link removido ✓")};
+ $("#lk-save").onclick=()=>{
+  let url=inp.value.trim();
+  if(!url){toast("Cole o endereço do link.");inp.focus();return}
+  if(!/^https?:\/\//i.test(url))url="https://"+url;
+  pushNoteUndo();
+  if(anchor){anchor.href=url;anchor.target="_blank";anchor.rel="noopener"}
+  else{
+   const a=document.createElement("a");
+   a.href=url;a.target="_blank";a.rel="noopener";
+   if(range&&!range.collapsed&&range.startContainer.isConnected){
+    /* seleção/parágrafo: o trecho fotografado vira o link */
+    a.appendChild(range.extractContents());
+    if(!a.textContent.trim())a.textContent=selText||url;
+    range.insertNode(a);
+   }else{
+    a.textContent=(($("#lk-text")||{}).value||"").trim()||url;
+    if(range&&range.startContainer.isConnected&&nc.contains(range.commonAncestorContainer)){
+     range.insertNode(a);
+     const sp=document.createTextNode(" ");
+     a.after(sp);
+     const s=getSelection(),nr=document.createRange();
+     nr.setStartAfter(sp);nr.collapse(true);
+     s.removeAllRanges();s.addRange(nr);
+    }else{
+     /* sem cursor na nota: link entra num parágrafo novo no fim */
+     const par=document.createElement("p");par.appendChild(a);nc.appendChild(par);
+    }
+   }
+  }
+  savedRange=null;linkSnapshot=null;
+  noteDirty=true;saveNote();closeSheet();finish();toast("Link pronto ✓");
+ };
+ inp.addEventListener("keydown",e=>{e.stopPropagation();
+  if(e.key==="Enter"){e.preventDefault();$("#lk-save").click()}
+  else if(e.key==="Escape")closeSheet()});
+ /* No celular não força o foco: o teclado abriria por cima do diálogo
+    e roubaria a seleção; o usuário toca no campo. No desktop, foca. */
+ if(window.matchMedia&&matchMedia("(pointer:fine)").matches)
+  requestAnimationFrame(()=>setTimeout(()=>inp.focus(),60));
+};
 function deleteNoteOf(c,refresh){
  if(!strip(c.note)&&!/<img/i.test(c.note||"")){toast("A nota já está em branco.");return}
  if(!confirm("Apagar todo o texto desta nota? O cartão continua."))return;
@@ -1024,6 +1668,8 @@ function deleteNoteOf(c,refresh){
 
 /* Tocar na imagem da nota abre em tela cheia */
 nc.addEventListener("click",e=>{
+ const card=e.target.closest("[data-linkcard]");
+ if(card)return; /* o card é um <a>: abre em nova aba */
  const img=e.target.closest("img");
  if(img){$("#imgview img").src=img.src;$("#imgview").classList.add("open");kbPush("img")}});
 $("#imgview").onclick=()=>kbClose("img",()=>$("#imgview").classList.remove("open"));
@@ -1039,16 +1685,16 @@ $("#imgfile").addEventListener("change",e=>{
   const cv=document.createElement("canvas");cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
   cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
   const src=cv.toDataURL("image/jpeg",0.82);
-  nc.focus({preventScroll:true});
+  nc.focus({preventScroll:true});pushNoteUndo();
   document.execCommand("insertHTML",false,'<img src="'+src+'" alt="">');
-  saveNote();toast("Imagem inserida ✓")};
+  noteDirty=true;saveNote();toast("Imagem inserida ✓")};
  im.onerror=()=>{URL.revokeObjectURL(url);toast("Não consegui ler essa imagem.")};
  im.src=url});
 
 $("#btnsearch").onclick=()=>{
  const bar=$("#searchbar"),open=bar.classList.toggle("open");
- if(open)$("#search").focus();
- else{$("#search").value="";query="";render()}};
+ if(open){renderCatPills();$("#search").focus()}
+ else{$("#search").value="";query="";queryCat="";render()}};
 $("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});
 $("#btnnew").onclick=()=>openEditor(null,activeCol);
 $("#btnnewcol").onclick=createColumn;
@@ -1176,7 +1822,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v30.js"></script>
+<script src="./drive-sync-v31.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
