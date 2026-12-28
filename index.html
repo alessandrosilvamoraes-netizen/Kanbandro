@@ -158,7 +158,12 @@ body.dragging *{cursor:grabbing!important}
  .board{flex:1;min-height:0;align-items:stretch;overflow-y:hidden;padding-bottom:8px}
  .column{display:flex;flex-direction:column;min-height:0}
  .colhead{flex:none}
- .cards{flex:1;min-height:0;overflow-y:auto;align-content:start;padding-right:4px;scrollbar-width:thin}
+ .cards{flex:1;min-height:0;overflow-y:auto;align-content:start;padding-right:4px;scrollbar-width:thin;
+  /* Cartão nunca encolhe para caber na coluna: linha do grid na altura
+     natural do conteúdo e o excedente rola dentro da coluna. Sem isto,
+     com a coluna em altura fixa, o grid achatava os cartões. */
+  grid-auto-rows:max-content}
+ .card{flex:none;min-height:min-content}
 }
 </style></head><body>
 <header>
@@ -1871,7 +1876,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v33.js"></script>
+<script src="./drive-sync-v34.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
