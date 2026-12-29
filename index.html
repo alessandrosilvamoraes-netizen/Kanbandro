@@ -875,16 +875,24 @@ window.addEventListener("popstate",()=>{
  const layer=kbStack.pop();
  if(kbPending){const f=kbPending;kbPending=null;f();return}
  if(layer==="img")$("#imgview").classList.remove("open");
+ else if(layer==="full")$("#noteview").classList.remove("full");
+ else if(layer==="search")closeSearchNow();
+ else if(layer==="fab")$("#fabmenu")&&$("#fabmenu").classList.remove("open");
  else if(layer==="note")closeNoteNow();
- else if(layer==="sheet")ov.classList.remove("open");
+ else if(layer==="sheet"){ov.classList.remove("open","above");sheetDirty=false;refreshNoteTitle()}
 });
-function closeNoteNow(){clearTimeout(saveTimer);saveNote();
+function closeNoteNow(){clearTimeout(saveTimer);if(noteCard&&state.cards.some(x=>x.id===noteCard.id))saveNote();
  if(noteCard&&pendingNewNote&&!noteCard.title&&!strip(noteCard.note)&&!/<img/i.test(noteCard.note||"")){
   state.cards=state.cards.filter(x=>x.id!==noteCard.id);persist();render()}
  pendingNewNote=false;noteDirty=false;
  $("#noteview").classList.remove("open");$("#noteview").classList.remove("full");
  const back=noteBack;noteCard=null;noteBack=null;if(back)back()}
-function closeSheet(){kbClose("sheet",()=>{ov.classList.remove("open","above");sheetDirty=false})}
+function closeSheet(){kbClose("sheet",()=>{ov.classList.remove("open","above");sheetDirty=false;refreshNoteTitle()})}
+function refreshNoteTitle(){if(typeof noteCard!=="undefined"&&noteCard&&$("#noteview").classList.contains("open"))$("#notetitle").textContent=noteCard.title||""}
+function closeSheetAndNote(id){const under=typeof noteCard!=="undefined"&&noteCard&&noteCard.id===id&&$("#noteview").classList.contains("open");
+ closeSheet();if(under)setTimeout(()=>kbClose("note",closeNoteNow),90)}
+function closeSearchNow(){const bar=$("#searchbar");if(!bar)return;bar.classList.remove("open");
+ $("#search").value="";query="";queryCat="";render()}
 /* Abrir folha (diálogo) sempre por aqui. No mobile, a barra de
    formatação dispara um clique sintético no pointerup que abre a
    folha; logo em seguida chega o clique real do toque e, com o
@@ -895,7 +903,7 @@ function closeSheet(){kbClose("sheet",()=>{ov.classList.remove("open","above");s
    próprio backdrop) e se a folha já está aberta há mais de 500ms. */
 let sheetOpenedAt=0,ovDownOnBackdrop=false;
 function showSheet(above){
- ov.classList.add("open");ov.classList.toggle("above",!!above);
+ ov.classList.add("open");ov.classList.toggle("above",!!above||$("#noteview").classList.contains("open"));
  sheetOpenedAt=Date.now();ovDownOnBackdrop=false;kbPush("sheet");
 }
 window.addEventListener("beforeunload",e=>{
@@ -935,13 +943,13 @@ function openDetails(id){
    <button class="btn danger small" id="d-del">Apagar cartão</button>
   </div>`;
  showSheet();sheetDirty=false;
- $("#d-note").onclick=()=>openNote(id,()=>openDetails(id));
+ $("#d-note").onclick=()=>{if(noteCard&&noteCard.id===id&&$("#noteview").classList.contains("open"))closeSheet();else openNote(id,()=>openDetails(id))};
  const dnd=$("#d-notedel");if(dnd)dnd.onclick=()=>deleteNoteOf(c,()=>openDetails(id));
  $("#d-edit").onclick=()=>openEditor(id);
  $("#d-del").onclick=()=>{
   if(!confirm("Apagar este cartão?"))return;
   const bak=JSON.stringify(c);
-  state.cards=state.cards.filter(x=>x.id!==id);persist();render();closeSheet();
+  state.cards=state.cards.filter(x=>x.id!==id);persist();render();closeSheetAndNote(id);
   toast("Cartão apagado.",()=>{state.cards.push(JSON.parse(bak));persist();render()});
  };
 }
@@ -990,7 +998,7 @@ function openEditor(id,col){
  setTimeout(()=>$("#e-title").focus(),60);
  const discardNew=()=>{if(isNew||!c.title){state.cards=state.cards.filter(x=>x.id!==c.id);persist();render()}};
  $("#e-cancel").onclick=()=>{discardNew();sheetDirty=false;closeSheet()};
- $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;sheetDirty=false;openNote(c.id,()=>openEditor(c.id))};
+ $("#e-note").onclick=()=>{c.title=$("#e-title").value.trim()||c.title;sheetDirty=false;if(noteCard&&noteCard.id===c.id&&$("#noteview").classList.contains("open")){persist();render();closeSheet()}else openNote(c.id,()=>openEditor(c.id))};
  const end=$("#e-notedel");if(end)end.onclick=()=>deleteNoteOf(c,()=>openEditor(c.id));
  $("#e-save").onclick=()=>{
   const title=$("#e-title").value.trim();
@@ -1005,7 +1013,7 @@ function openEditor(id,col){
  const del=$("#e-del");
  if(del)del.onclick=()=>{sheetDirty=false;if(confirm("Apagar este cartão?")){
   const bak=JSON.stringify(c);state.cards=state.cards.filter(x=>x.id!==c.id);
-  persist();render();closeSheet();
+  persist();render();closeSheetAndNote(c.id);
   toast("Cartão apagado.",()=>{state.cards.push(JSON.parse(bak));persist();render()});}};
 }
 </script>
@@ -1228,16 +1236,15 @@ document.addEventListener("pointerdown",e=>{
 },true);
 $("#nback").onclick=()=>kbClose("note",closeNoteNow);
 $("#ntarefa").onclick=()=>{
- if(!noteCard)return;const id=noteCard.id;noteBack=null;
- kbClose("note",()=>{closeNoteNow();openDetails(id)})};
+ if(!noteCard)return;clearTimeout(saveTimer);saveNote();openDetails(noteCard.id)};
 $("#nedit").onclick=()=>{
  if(noteEditable){clearTimeout(saveTimer);saveNote();setEditable(false);
   /* sair da edição recolhe formatação e exportação */
   $("#fmtbar").classList.remove("open");$("#exportbar").classList.remove("open");nc.blur()}
  else{setEditable(true);nc.focus()}};
 
-$("#nfull").onclick=()=>{if(noteEditable){toast("Tela cheia é para leitura. Toque no lápis ✎ para sair da edição.");return}$("#noteview").classList.add("full")};
-$("#nfullout").onclick=()=>$("#noteview").classList.remove("full");
+$("#nfull").onclick=()=>{if(noteEditable){toast("Tela cheia é para leitura. Toque no lápis ✎ para sair da edição.");return}$("#noteview").classList.add("full");kbPush("full")};
+$("#nfullout").onclick=()=>kbClose("full",()=>$("#noteview").classList.remove("full"));
 $("#nfmt").onclick=()=>{
  if(!noteEditable){toast("Toque no lápis ✎ para editar a nota.");return}
  $("#fmtbar").classList.toggle("open")};
@@ -1746,16 +1753,16 @@ $("#imgfile").addEventListener("change",e=>{
  im.src=url});
 
 $("#btnsearch").onclick=()=>{
- const bar=$("#searchbar"),open=bar.classList.toggle("open");
- if(open){renderCatPills();$("#search").focus()}
- else{$("#search").value="";query="";queryCat="";render()}};
+ const bar=$("#searchbar");
+ if(bar.classList.contains("open")){kbClose("search",closeSearchNow);return}
+ bar.classList.add("open");kbPush("search");renderCatPills();$("#search").focus()};
 $("#search").addEventListener("input",e=>{query=e.target.value.trim();render()});
 $("#btnnew").onclick=()=>openEditor(null,activeCol);
 $("#btnnewcol").onclick=createColumn;
 $("#btnsync").onclick=()=>openSync(); // drive-sync.js carrega depois
 let resizeT;window.addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(render,200)});
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"){closeSheet();$("#imgview").classList.remove("open")}});
+ if(e.key==="Escape"){if($("#imgview").classList.contains("open"))kbClose("img",()=>$("#imgview").classList.remove("open"));else if(ov.classList.contains("open"))closeSheet()}});
 /* ===== Alarme do Lembrete (Versão 26) =====
    Com o app aberto: sino (Web Audio) + aviso na tela + aba piscando
    (favicon sininho/Kanbandro e título). Ao reabrir, lembretes que
@@ -1876,7 +1883,7 @@ function initAlarms(){
 
 load();render();initAlarms();
 </script>
-<script src="./drive-sync-v34.js"></script>
+<script src="./drive-sync-v35.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  let reloaded=false;
